@@ -167,7 +167,12 @@ def storage_put(bucket, path, src, content_type="video/mp4"):
 def fal_call(url, body=None):
     h = {"Authorization": f"Key {FAL}", "Content-Type": "application/json"}
     r = requests.post(url, json=body, headers=h, timeout=120) if body is not None else requests.get(url, headers=h, timeout=120)
-    r.raise_for_status()
+    if r.status_code >= 400:   # keep fal's reason (e.g. which image it rejected), not just the status code
+        try:
+            detail = json.dumps(r.json().get("detail", r.json()))[:300]
+        except Exception:
+            detail = r.text[:300]
+        raise requests.HTTPError(f"{r.status_code} from fal: {detail}", response=r)
     return r.json()
 
 

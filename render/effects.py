@@ -92,6 +92,19 @@ def data_uri(path, max_side=2048, fmt="JPEG"):
     buf = io.BytesIO(); im.save(buf, fmt, quality=92)
     return f"data:image/{fmt.lower()};base64," + base64.b64encode(buf.getvalue()).decode()
 
+def matched_pair(start, end, tmpdir, min_side=720):
+    """Start and end frames the same size and shape (Kling rejects mismatched or tiny frames): the end photo is
+    cropped to the start photo's shape, and both are scaled up if they're small."""
+    a = ImageOps.exif_transpose(Image.open(start)).convert("RGB")
+    b = ImageOps.exif_transpose(Image.open(end)).convert("RGB")
+    k = max(1.0, min_side / min(a.size))
+    size = (int(a.width * k) // 2 * 2, int(a.height * k) // 2 * 2)
+    a = a.resize(size, Image.LANCZOS)
+    b = ImageOps.fit(b, size, Image.LANCZOS)
+    pa, pb = os.path.join(tmpdir, "frame_start.jpg"), os.path.join(tmpdir, "frame_end.jpg")
+    a.save(pa, quality=93); b.save(pb, quality=93)
+    return pa, pb
+
 def png_uri(im):
     buf = io.BytesIO(); im.save(buf, "PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
@@ -151,6 +164,7 @@ def kling_body(effect, kind, src, tmpdir, base_prompt, stage_style="modern", sta
         if not end_src:
             effect = "none"   # no end photo picked: a normal camera move
         else:
+            src, end_src = matched_pair(src, end_src, tmpdir)
             return {"prompt": FRAMES_MOTION, "image_url": data_uri(src), "tail_image_url": data_uri(end_src),
                     "negative_prompt": NEG_FRAMES, "cfg_scale": 0.6}, None
     if effect == "build":
