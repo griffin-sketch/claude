@@ -9,6 +9,21 @@ import { Logo } from "@/components/Logo";
 // Turn on once Google sign-in is set up in Supabase: Vercel variable NEXT_PUBLIC_GOOGLE_AUTH=1
 const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
 
+// Common misspellings of big email providers (catches sign-ups like "...@iutlook.com" that can never get the code)
+const DOMAIN_FIXES: Record<string, string> = {
+  "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gmaill.com": "gmail.com", "gamil.com": "gmail.com", "gmail.co": "gmail.com",
+  "gmail.con": "gmail.com", "gnail.com": "gmail.com", "gmai.com": "gmail.com",
+  "iutlook.com": "outlook.com", "outlok.com": "outlook.com", "outllook.com": "outlook.com", "outlook.con": "outlook.com", "otulook.com": "outlook.com",
+  "yaho.com": "yahoo.com", "yahooo.com": "yahoo.com", "yahoo.con": "yahoo.com", "yhoo.com": "yahoo.com",
+  "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com",
+  "icloud.con": "icloud.com", "iclod.com": "icloud.com",
+};
+function fixDomain(email: string): string | null {
+  const m = email.trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/);
+  const fixed = m && DOMAIN_FIXES[m[2]];
+  return fixed ? `${m[1]}@${fixed}` : null;
+}
+
 function LoginForm() {
   const params = useSearchParams();
   const router = useRouter();
@@ -20,6 +35,8 @@ function LoginForm() {
   const [message, setMessage] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const suggestion = fixDomain(email);
 
   async function google() {
     setGoogleBusy(true);
@@ -63,10 +80,29 @@ function LoginForm() {
     });
     if (error) {
       setState("error");
-      setMessage(error.message);
+      setMessage(/rate limit|security purposes/i.test(error.message)
+        ? "We just sent you a code. Please wait a minute before asking for another one."
+        : error.message);
     } else {
       setState("sent");
+      setMessage("");
+      startCooldown();
     }
+  }
+
+  function startCooldown() {
+    setResendIn(45);
+    const t = setInterval(() => setResendIn((n) => { if (n <= 1) { clearInterval(t); return 0; } return n - 1; }), 1000);
+  }
+
+  async function resend() {
+    setMessage("");
+    const { error } = await supabase().auth.signInWithOtp({
+      email: email.trim(),
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+    });
+    if (error) setMessage(error.message);
+    else { setMessage("Sent a new code. Use the newest email."); startCooldown(); }
   }
 
   return (
@@ -86,7 +122,7 @@ function LoginForm() {
       )}
       {state !== "sent" && GOOGLE_ON && (
         <>
-          <button type="button" onClick={google} disabled={googleBusy} className="btn-ghost mt-8 min-h-12 w-full">
+          <button type="button" onClick={google} disabled={googleBusy} className="btn-ghost mt-8 min-h-14 w-full border-2 border-ink text-base font-semibold">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
               <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
               <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -97,17 +133,23 @@ function LoginForm() {
           </button>
           <div className="my-5 flex items-center gap-3 text-xs text-ink-soft">
             <span className="h-px flex-1 bg-line" />
-            or get a link by email
+            or use your email
             <span className="h-px flex-1 bg-line" />
           </div>
         </>
       )}
       {state === "sent" ? (
         <form onSubmit={verify} className="mt-6 space-y-4">
-          <p className="rounded-2xl bg-gold-soft p-4 text-sm leading-relaxed">
-            We sent an email to <strong>{email}</strong>. Open it <strong>in this same browser</strong> and click
-            the sign-in link. If your email shows a code instead, type it below.
-          </p>
+          <div className="rounded-2xl bg-gold-soft p-4 text-sm leading-relaxed">
+            <p>We emailed a code to <strong>{email}</strong>. Type it below to finish.</p>
+            <p className="mt-2 text-ink-soft">
+              Not seeing it? Check your spam or junk folder.{" "}
+              <button type="button" className="font-semibold text-ink underline underline-offset-2"
+                onClick={() => { setState("idle"); setCode(""); setMessage(""); }}>
+                Wrong email? Change it
+              </button>
+            </p>
+          </div>
           <div>
             <label htmlFor="code" className="label">
               Code from the email
@@ -123,22 +165,16 @@ function LoginForm() {
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               className="input text-center text-lg tracking-[0.4em]"
               placeholder="123456"
+              autoFocus
             />
           </div>
           <button type="submit" className="btn-primary w-full" disabled={verifying || code.length < 6}>
             {verifying ? "Checking…" : "Sign in"}
           </button>
-          {message && <p className="text-sm text-danger">{message}</p>}
-          <button
-            type="button"
-            className="w-full text-center text-xs text-ink-soft underline"
-            onClick={() => {
-              setState("idle");
-              setCode("");
-              setMessage("");
-            }}
-          >
-            Use a different email or send a new code
+          {message && <p className={`text-sm ${/^Sent a new code/.test(message) ? "text-ink-soft" : "text-danger"}`}>{message}</p>}
+          <button type="button" className="w-full text-center text-sm text-ink-soft underline disabled:no-underline disabled:opacity-60"
+            disabled={resendIn > 0} onClick={resend}>
+            {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
           </button>
         </form>
       ) : (
@@ -157,9 +193,18 @@ function LoginForm() {
               className="input"
               placeholder="you@brokerage.com"
             />
+            {suggestion && (
+              <p className="mt-2 text-sm text-ink-soft">
+                Did you mean{" "}
+                <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={() => setEmail(suggestion)}>
+                  {suggestion}
+                </button>
+                ?
+              </p>
+            )}
           </div>
           <button type="submit" className="btn-primary w-full" disabled={state === "sending"}>
-            {state === "sending" ? "Sending…" : "Email me a link"}
+            {state === "sending" ? "Sending…" : "Email me a code"}
           </button>
           {state === "error" && <p className="text-sm text-danger">{message}</p>}
         </form>
