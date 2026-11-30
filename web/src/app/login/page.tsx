@@ -91,7 +91,7 @@ function LoginForm() {
   }
 
   function startCooldown() {
-    setResendIn(45);
+    setResendIn(30);
     const t = setInterval(() => setResendIn((n) => { if (n <= 1) { clearInterval(t); return 0; } return n - 1; }), 1000);
   }
 
@@ -141,7 +141,7 @@ function LoginForm() {
       {state === "sent" ? (
         <form onSubmit={verify} className="mt-6 space-y-4">
           <div className="rounded-2xl bg-gold-soft p-4 text-sm leading-relaxed">
-            <p>We emailed a code to <strong>{email}</strong>. Type it below to finish.</p>
+            <p>We emailed a 6-digit code to <strong>{email}</strong>. Type it below to finish. It works for 10 minutes.</p>
             <p className="mt-2 text-ink-soft">
               Not seeing it? Check your spam or junk folder.{" "}
               <button type="button" className="font-semibold text-ink underline underline-offset-2"
@@ -174,7 +174,7 @@ function LoginForm() {
           {message && <p className={`text-sm ${/^Sent a new code/.test(message) ? "text-ink-soft" : "text-danger"}`}>{message}</p>}
           <button type="button" className="w-full text-center text-sm text-ink-soft underline disabled:no-underline disabled:opacity-60"
             disabled={resendIn > 0} onClick={resend}>
-            {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
+            {resendIn > 0 ? `Didn't get it? You can ask for a new code in ${resendIn}s` : "Didn't get it? Send a new code"}
           </button>
         </form>
       ) : (
