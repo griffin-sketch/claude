@@ -276,6 +276,7 @@ function Accounts({ list }: { list: Account[] }) {
   const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Never");
   return (
     <>
+      <FreeMonthEmail list={list} />
       <label className="w-full sm:w-64">
         <span className="sr-only">Search accounts</span>
         <input className="input" placeholder="Search name, email or company" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -315,6 +316,51 @@ function Accounts({ list }: { list: Account[] }) {
         </table>
       </div>
     </>
+  );
+}
+
+/** Send the "first month is on me" email from info@gettourvo.com to accounts without a plan. */
+function FreeMonthEmail({ list }: { list: Account[] }) {
+  const people = list.filter((a) => !a.plan || a.plan === "none");
+  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState<Set<string>>(() => new Set(people.map((a) => a.email.toLowerCase())));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const go = async (test: boolean) => {
+    if (!test && !window.confirm(`Email the free-month offer to ${pick.size} account${pick.size === 1 ? "" : "s"} from info@gettourvo.com?`)) return;
+    setBusy(true); setMsg("");
+    try {
+      const r = await api<{ sent: string[]; skipped: string[]; failed: string[] }>("/api/admin", { campaign: { kind: "free-month", emails: [...pick], test } });
+      setMsg(test ? `Test sent to ${r.sent[0]}. Check your inbox.` :
+        `Sent ${r.sent.length}.` + (r.skipped.length ? ` Skipped ${r.skipped.length} (already on a plan or used their free month): ${r.skipped.join(", ")}.` : "") + (r.failed.length ? ` Failed: ${r.failed.join("; ")}` : ""));
+    } catch (e) { setMsg((e as Error).message); }
+    setBusy(false);
+  };
+  if (!open) return <button type="button" className="btn-ghost self-start" onClick={() => setOpen(true)}>Email free month offer</button>;
+  return (
+    <div className="card w-full p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-semibold">Free month email</h3>
+        <a className="text-sm underline underline-offset-4" href="/email/free-month-preview.html" target="_blank" rel="noopener">Preview email</a>
+      </div>
+      <p className="mt-1 text-sm text-ink-soft">From info@gettourvo.com, one email per person. Accounts already on a plan or that used their free month are skipped automatically.</p>
+      <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
+        {people.map((a) => {
+          const e = a.email.toLowerCase();
+          return (
+            <label key={a.id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={pick.has(e)} onChange={() => setPick((p) => { const n = new Set(p); if (n.has(e)) n.delete(e); else n.add(e); return n; })} />
+              <span>{a.email}{a.name ? <span className="text-muted"> · {a.name}</span> : null}</span>
+            </label>
+          );
+        })}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button type="button" className="btn-ghost" disabled={busy} onClick={() => go(true)}>Send me a test</button>
+        <button type="button" className="btn-gold px-5" disabled={busy || !pick.size} onClick={() => go(false)}>{busy ? "Sending…" : `Send to ${pick.size}`}</button>
+      </div>
+      {msg && <p className="mt-3 text-sm text-ink-soft">{msg}</p>}
+    </div>
   );
 }
 

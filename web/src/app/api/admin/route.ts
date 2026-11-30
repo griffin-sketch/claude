@@ -1,4 +1,5 @@
 import { admin, fail, HttpError, isAdmin, requireUser } from "@/lib/server";
+import { freeMonthEmail } from "@/lib/emails/freeMonth";
 import { EXTRA_VIDEO_PRICE, grant, isInterval, isPlan, perMonth, PLANS } from "@/lib/plans";
 
 /** Rough value of one plan video, and a plan's monthly revenue, for the owner's dashboard. */
@@ -24,6 +25,9 @@ export async function POST(request: Request) {
     if (typeof body?.listing === "string") return Response.json(await media(db, body.listing));
 
     // Hand a listing you built to a realtor's account, using one of their videos: { deliver: { id, email } }
+    if (body?.campaign?.kind === "free-month") {
+      return Response.json(await freeMonthCampaign(db, user.email ?? "", body.campaign));
+    }
     if (body?.deliver && typeof body.deliver.id === "string") {
       return Response.json(await deliver(db, body.deliver.id, String(body.deliver.email ?? ""), body.deliver.free === true));
     }
@@ -251,4 +255,54 @@ async function deliver(db: ReturnType<typeof admin>, listingId: string, email: s
   }
   if (free) return { ok: true, used: "nothing (free)", left: credits + bonus };
   return { ok: true, used: useCol === "credits" ? "plan video" : "free referral video", left: credits + bonus - 1 };
+}
+
+/**
+ * Email the free-month offer from EMAIL_FROM (info@gettourvo.com), one message per person. A test goes only to the
+ * admin. Real sends only go to accounts that exist, have no plan and haven't used their free month.
+ */
+async function freeMonthCampaign(db: ReturnType<typeof admin>, me: string, c: { emails?: unknown; test?: boolean }) {
+  const key = process.env.RESEND_API_KEY?.trim();
+  if (!key) throw new HttpError(500, "RESEND_API_KEY isn't set in Vercel.");
+  const site = process.env.SITE_URL || "https://www.gettourvo.com";
+  const mail = freeMonthEmail(site);
+  const send = async (to: string) => {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM || "Tourvo <onboarding@resend.dev>", to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
+    });
+    if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`);
+  };
+  if (c.test) {
+    if (!me) throw new HttpError(400, "No email on your account.");
+    await send(me);
+    return { sent: [me], skipped: [], failed: [] };
+  }
+  const want = Array.isArray(c.emails) ? [...new Set(c.emails.map((e) => String(e).trim().toLowerCase()).filter(Boolean))] : [];
+  if (!want.length || want.length > 200) throw new HttpError(400, "Pick between 1 and 200 accounts.");
+  // who is actually eligible: an account with that email, no plan, free month not used
+  const ok = new Set<string>();
+  for (let page = 1; page <= 20; page++) {
+    const { data } = await db.auth.admin.listUsers({ page, perPage: 200 });
+    const users = data?.users ?? [];
+    const ids = users.filter((u) => u.email && want.includes(u.email.toLowerCase())).map((u) => u.id);
+    if (ids.length) {
+      const { data: profs } = await db.from("profiles").select("id, plan, trial_used").in("id", ids);
+      for (const p of profs ?? []) {
+        if ((p.plan ?? "none") === "none" && !p.trial_used) {
+          const u = users.find((x) => x.id === p.id);
+          if (u?.email) ok.add(u.email.toLowerCase());
+        }
+      }
+    }
+    if (users.length < 200) break;
+  }
+  const sent: string[] = [], failed: string[] = [];
+  const skipped = want.filter((e) => !ok.has(e));
+  for (const e of want.filter((x) => ok.has(x))) {
+    try { await send(e); sent.push(e); } catch (err) { failed.push(`${e}: ${(err as Error).message}`); }
+    await new Promise((r) => setTimeout(r, 600));   // stay under Resend's rate limit
+  }
+  return { sent, skipped, failed };
 }
