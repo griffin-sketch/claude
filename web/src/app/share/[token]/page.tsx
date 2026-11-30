@@ -53,11 +53,23 @@ export default async function SharePage({ params }: PageProps<"/share/[token]">)
     .select("id, user_id, address, city_line, status, client_name")
     .eq("share_token", token)
     .single();
-  if (!l || l.status !== "done") notFound();
+  if (!l) notFound();
   const [{ data: renders }, { data: prof }] = await Promise.all([
     db.from("renders").select("kind, format, video_path, version").eq("listing_id", l.id).neq("kind", "mls"),
     db.from("profiles").select("full_name, company, account_type").eq("id", l.user_id).single(),
   ]);
+  // Being remade (or not built yet): show the last finished version if there is one; otherwise say so, never a 404.
+  if (l.status !== "done" && !renders?.length) {
+    return (
+      <main className="mx-auto max-w-xl px-6 py-24 text-center">
+        <h1 className="font-display text-4xl">Your videos are being updated</h1>
+        <p className="mt-3 text-ink-soft">
+          {l.address ? `The videos for ${l.address} are` : "These videos are"} being finished right now. Check back in about 15
+          minutes and this same link will have them.
+        </p>
+      </main>
+    );
+  }
   const latest = Math.max(1, ...(renders ?? []).map((r) => r.version ?? 1));
   const list = (renders ?? []).filter((r) => (r.version ?? 1) === latest).sort(
     (a, b) => ORDER.indexOf(a.kind ?? "tour") - ORDER.indexOf(b.kind ?? "tour") || (a.format === "16:9" ? -1 : 1),
