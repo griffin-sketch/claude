@@ -90,16 +90,26 @@ export const HOOKS = [
 
 // Background music library. Files: web/public/music/<id>.mp3 (previews) and render/engine/music/<id>.mp3 (renders).
 export const MUSIC = [
-  { id: "luxe", name: "Luxe Piano", mood: "Elegant piano and soft strings" },
-  { id: "bright", name: "Bright Days", mood: "Upbeat, feel-good pop" },
-  { id: "cinematic", name: "Grand Entrance", mood: "Cinematic and inspiring" },
-  { id: "acoustic", name: "Front Porch", mood: "Warm acoustic guitar" },
-  { id: "lofi", name: "Sunday Coffee", mood: "Chill lo-fi beat" },
-  { id: "house", name: "Night Drive", mood: "Modern deep house" },
-  { id: "ambient", name: "Open Space", mood: "Calm, airy ambient" },
-  { id: "drive", name: "Momentum", mood: "Energetic, punchy, social-first" },
+  // Pixabay Music (Pixabay Content License), each trimmed to start on a strong beat
+  { id: "afterhours", name: "After Hours", mood: "Modern deep house, 120 bpm" },
+  { id: "coastline", name: "Coastline", mood: "Deep, chill electronic" },
+  { id: "golden", name: "Golden Hour", mood: "Warm, mid-tempo groove" },
+  { id: "daylight", name: "Daylight", mood: "Light, airy and positive" },
+  { id: "easy", name: "Easy Living", mood: "Laid-back and steady" },
+  { id: "fresh", name: "Fresh Start", mood: "Bright, upbeat pop" },
+  { id: "weekend", name: "Weekend", mood: "Bouncy and upbeat" },
+  { id: "rooftop", name: "Rooftop", mood: "Punchy, high energy" },
   { id: "holiday", name: "Holiday Cheer", mood: "Sleigh bells and music box Christmas classics" },
-] as const;
+  // older tracks: no longer offered, kept so listings that already use them still build
+  { id: "luxe", name: "Luxe Piano", mood: "Elegant piano and soft strings", hidden: true },
+  { id: "bright", name: "Bright Days", mood: "Upbeat, feel-good pop", hidden: true },
+  { id: "cinematic", name: "Grand Entrance", mood: "Cinematic and inspiring", hidden: true },
+  { id: "acoustic", name: "Front Porch", mood: "Warm acoustic guitar", hidden: true },
+  { id: "lofi", name: "Sunday Coffee", mood: "Chill lo-fi beat", hidden: true },
+  { id: "house", name: "Night Drive", mood: "Modern deep house", hidden: true },
+  { id: "ambient", name: "Open Space", mood: "Calm, airy ambient", hidden: true },
+  { id: "drive", name: "Momentum", mood: "Energetic, punchy, social-first", hidden: true },
+] as { id: string; name: string; mood: string; hidden?: boolean }[];
 
 export const ROOM_SUGGESTIONS = [
   "Front Exterior",

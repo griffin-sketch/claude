@@ -1396,7 +1396,7 @@ function MusicPicker({ listing, user, disabled, onSave }: {
       <span className="label">Music</span>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {choice("none", "No music", "Silent, add your own sound when you post", false)}
-        {MUSIC.map((m) => choice(m.id, m.name, m.mood, true))}
+        {MUSIC.filter((m) => !m.hidden || m.id === listing.music).map((m) => choice(m.id, m.name, m.mood, true))}
         <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2.5 ${current === "custom" ? "border-gold bg-gold-soft" : "border-dashed border-line"}`}>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-line text-lg text-ink" aria-hidden="true">+</span>
           <span className="min-w-0 flex-1">
