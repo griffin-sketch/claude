@@ -1459,6 +1459,21 @@ function ClientBranding({ listing, user, disabled, onSave }: {
   listing: Listing; user: User; disabled: boolean; onSave: (p: Partial<Listing>) => Promise<void> | void;
 }) {
   const [note, setNote] = useState("");
+  // realtors you've branded videos for before, newest first, so a repeat client is one pick instead of retyping
+  type Past = Pick<Listing, "client_name" | "client_brokerage" | "client_phone" | "client_logo_path" | "client_headshot_path">;
+  const [past, setPast] = useState<Past[]>([]);
+  useEffect(() => {
+    supabase().from("listings").select("client_name, client_brokerage, client_phone, client_logo_path, client_headshot_path, updated_at")
+      .eq("user_id", user.id).neq("id", listing.id).not("client_name", "is", null).order("updated_at", { ascending: false }).limit(200)
+      .then(({ data }) => {
+        const seen = new Set<string>();
+        setPast((data ?? []).filter((r) => {
+          const k = (r.client_name ?? "").trim().toLowerCase();
+          if (!k || seen.has(k)) return false;
+          seen.add(k); return true;
+        }));
+      });
+  }, [user.id, listing.id]);
   async function upload(kind: "logo" | "headshot", file: File) {
     file = await svgToPng(file);
     const path = `${user.id}/client-${listing.id}-${kind}-${crypto.randomUUID()}.${fileExt(file.name)}`;
@@ -1470,6 +1485,21 @@ function ClientBranding({ listing, user, disabled, onSave }: {
   return (
     <fieldset disabled={disabled} className="grid gap-3 rounded-xl border border-line p-4 sm:col-span-2 sm:grid-cols-3">
       <legend className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted">Client branding</legend>
+      {past.length > 0 && (
+        <div className="sm:col-span-3">
+          <label className="label" htmlFor="past-client">Use a past client</label>
+          <select id="past-client" className="input" value="" onChange={async (e) => {
+            const c = past[Number(e.target.value)];
+            if (!c) return;
+            await onSave({ client_name: c.client_name, client_brokerage: c.client_brokerage, client_phone: c.client_phone,
+                           client_logo_path: c.client_logo_path, client_headshot_path: c.client_headshot_path });
+            setNote(`Filled in ${c.client_name}'s branding.`);
+          }}>
+            <option value="">Pick a realtor you've done before…</option>
+            {past.map((c, i) => <option key={i} value={i}>{c.client_name}{c.client_brokerage ? ` · ${c.client_brokerage}` : ""}</option>)}
+          </select>
+        </div>
+      )}
       <Field label="Agent name" value={listing.client_name ?? ""} onSave={(v) => onSave({ client_name: v || null })} placeholder="Julio Ayala" />
       <Field label="Brokerage" value={listing.client_brokerage ?? ""} onSave={(v) => onSave({ client_brokerage: v || null })} placeholder="MRG Realty" />
       <Field label="Phone" value={listing.client_phone ?? ""} onSave={(v) => onSave({ client_phone: v || null })} placeholder="(915) 555-0123" />
