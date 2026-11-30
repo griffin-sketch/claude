@@ -5,7 +5,7 @@
 export const FREE_MONTH_SUBJECT = "Your first month of Tourvo is on me";
 
 // Mailing address required at the bottom of marketing email (CAN-SPAM).
-export const MAILING_ADDRESS = "Tourvo · KGB Marketing LLC · Houston, TX";   // TODO: full mailing address before sending
+export const MAILING_ADDRESS = "Tourvo · KGB Marketing LLC · 2408 Timberloch Pl, Spring, TX 77380";
 
 export function freeMonthEmail(site = "https://www.gettourvo.com") {
   const clay = "#c4553a", ink = "#2b201c", soft = "#5b4b44", cream = "#fbf6f1", line = "#eadfd6";
