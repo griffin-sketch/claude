@@ -40,9 +40,14 @@ function LoginForm() {
     e.preventDefault();
     setVerifying(true);
     setMessage("");
-    const { error } = await supabase().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    // A brand-new account's first email is a "confirm signup" code, which Supabase checks under a different type
+    const token = code.replace(/\s+/g, "");
+    let { error } = await supabase().auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    if (error) ({ error } = await supabase().auth.verifyOtp({ email: email.trim(), token, type: "signup" }));
     setVerifying(false);
-    if (error) setMessage(error.message);
+    if (error) setMessage(/expired|invalid/i.test(error.message)
+      ? "That code didn't work. It may be from an older email: tap \"send a new code\" below and use the newest email only."
+      : error.message);
     else router.replace(safeNext);
   }
 
