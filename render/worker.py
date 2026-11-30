@@ -432,6 +432,9 @@ def render_listing(l):
                     if k:
                         shot["keep"] = round(k, 2)
                         log(f"  shot {s['position'] + 1} ({s.get('label') or 'untitled'}): trimmed to {k:.1f}s, the rest is dead space")
+                if s.get("keep"):   # cut by hand: only the first N seconds of this clip are used, in every video
+                    shot["keep"] = round(min(float(s["keep"]), shot.get("keep") or 99), 2)
+                    log(f"  shot {s['position'] + 1}: cut to its first {shot['keep']:.1f}s")
                 cv = am.parse_custom(s.get("move"))   # digital drift follows the AI camera
                 shot["drift_move"] = am.custom_drift(cv) if cv else DRIFT_FOR.get(am.pick_move(s, s["position"]), "push")
                 job_shots.append(shot)
