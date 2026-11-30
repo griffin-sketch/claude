@@ -379,6 +379,16 @@ def step_to_review():
             notify.clips_ready(user_email(l["user_id"]), l)
 
 
+class Cancelled(Exception):
+    """The listing was taken out of 'rendering' (e.g. sent back to review) while its videos were being built."""
+
+
+def still_rendering(listing_id):
+    rows = db_get("listings", id=f"eq.{listing_id}", select="status")
+    if not rows or rows[0]["status"] != "rendering":
+        raise Cancelled()
+
+
 def step_render():
     for l in db_get("listings", status="eq.rendering", order="updated_at"):
         log(f"listing {l['id'][:8]} rendering {l['formats']}")
@@ -387,6 +397,8 @@ def step_render():
             db_patch("listings", {"id": l["id"]}, {"status": "done", "error": None})
             notify.pack_ready(user_email(l["user_id"]), l, n)
             log(f"listing {l['id'][:8]} -> done")
+        except Cancelled:
+            log(f"listing {l['id'][:8]} build cancelled, nothing saved")
         except Exception as e:
             traceback.print_exc()
             # back to review: the clips are fine, so the realtor can just press "Make my videos" again
@@ -489,6 +501,7 @@ def render_listing(l):
             json.dump(j, open(job_path, "w"))
             name = f"{kind}-{fmt.replace(':', 'x')}"
             out = os.path.join(tmp, f"{name}.mp4")
+            still_rendering(l["id"])
             log(f"  rendering {n}/{len(pack)}: {name}")
             engine.render(job_path, out, fmt=fmt)
             if l.get("agent_bug") and (j.get("agent") or {}).get("logo"):
@@ -520,6 +533,7 @@ def render_listing(l):
             path = f"{l['user_id']}/{l['id']}/v{ver}/mls-16x9.mp4"
             storage_put("videos", path, out)
             made.append({"listing_id": l["id"], "format": "16:9", "kind": "mls", "video_path": path, "version": ver})
+        still_rendering(l["id"])
         db_insert("renders", made)
         return len(made)
 
