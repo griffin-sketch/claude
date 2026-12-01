@@ -211,11 +211,33 @@ def focus_of(s):
         return None
 
 
+def big_enough(path, out, short_side=720):
+    """fal.ai turns away photos under 300px, and small listing thumbnails make mushy clips. Enlarge anything whose
+    short side is under 720px (sharp Lanczos resample plus a light unsharp mask) so the clip can still be made."""
+    from PIL import Image, ImageFilter
+    try:
+        with Image.open(path) as im:
+            im.load()
+            w, h = im.size
+            if min(w, h) >= short_side:
+                return path
+            k = short_side / min(w, h)
+            big = im.convert("RGB").resize((round(w * k), round(h * k)), Image.LANCZOS)
+            big = big.filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
+            big.save(out, "JPEG", quality=93)
+            log(f"enlarged small photo {w}x{h} -> {big.size[0]}x{big.size[1]}")
+            return out
+    except Exception as e:
+        log("couldn't check photo size:", e)
+        return path
+
+
 def submit_clip(shot, index, user_id, orient="h"):
     """Download the photo, apply its effect, send it to fal.ai, and mark that orientation as generating.
     orient "h" = the 16:9 clip (review + MLS tour); "v" = a centered 9:16 clip for the vertical videos."""
     with tempfile.TemporaryDirectory() as tmp:
         src = storage_get("photos", shot["photo_path"], os.path.join(tmp, "photo" + os.path.splitext(shot["photo_path"])[1]))
+        src = big_enough(src, os.path.join(tmp, "photo-big.jpg"))
         kind = effects.kind_of(shot, index)
         if orient == "v":   # the Reels clip: the realtor's tall crop if they set one, else a centered vertical
             src = apply_crop(src, shot.get("crop"), os.path.join(tmp, "cropped.jpg"))
@@ -224,6 +246,7 @@ def submit_clip(shot, index, user_id, orient="h"):
         if (shot.get("effect") == "frames") and shot.get("end_photo_path"):
             end_src = storage_get("photos", shot["end_photo_path"],
                                   os.path.join(tmp, "end" + os.path.splitext(shot["end_photo_path"])[1]))
+            end_src = big_enough(end_src, os.path.join(tmp, "end-big.jpg"))
             if orient == "v":
                 end_src = effects.make_vertical(end_src, kind, os.path.join(tmp, "end_vertical.jpg"))
         custom = am.parse_custom(shot.get("move"))
