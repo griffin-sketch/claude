@@ -114,10 +114,10 @@ export function packPlan(listing: Listing, shots: Shot[]): PackItem[] {
   out.push({
     kind: "just_listed",
     name: "Just Listed",
-    style: "Cinematic slow motion with letterbox bars and a film tone.",
+    style: "In your own text style, smooth real-time motion and soft dissolves.",
     format: "9:16",
     ...jl,
-    seconds: length(Array(jl.shots.length).fill(3.8), 0.6, outro),
+    seconds: length(Array(jl.shots.length).fill(3.2), 0.6, outro),
   });
   if ((listing.price ?? "").trim()) {
     const inside = shots.slice(1).filter((s) => role(s) !== "exterior");
@@ -142,10 +142,10 @@ export function packPlan(listing: Listing, shots: Shot[]): PackItem[] {
       out.push({
         kind: "top_features",
         name: "Top features",
-        style: "A numbered list of your labeled rooms. Slow, bright and airy.",
+        style: "A numbered list of your labeled rooms. Bright and airy.",
         format: "9:16",
         ...tf,
-        seconds: length(Array(tf.shots.length).fill(3.6), 0.6, outro),
+        seconds: length(Array(tf.shots.length).fill(3.2), 0.6, outro),
       });
     }
   }

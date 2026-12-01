@@ -131,14 +131,15 @@ def cut(shots, dur, labels=True, trim=0.0, speed=1.0):
 # template: the realtor's own pick is kept for the full walkthrough; the others rotate through ALT_TEMPLATES.
 STYLES = {
     "teaser":       dict(template=3,  transition="speed_ramp", grade="punchy",  drift=0.10, speed=1.3),
-    "just_listed":  dict(template=10, transition="crossfade",  grade="film",    drift=0.05, speed=0.8),
+    "just_listed":  dict(template=0,  transition="crossfade",  grade="natural", drift=0.06, speed=1.0),   # 0 = the realtor's own text style
     "price_reveal": dict(template=4,  transition="cut",        grade="cool",    drift=0.08, speed=1.0),
-    "top_features": dict(template=6,  transition="crossfade",  grade="bright",  drift=0.06, speed=0.85),
+    "top_features": dict(template=6,  transition="crossfade",  grade="bright",  drift=0.06, speed=1.0),
     "open_house":   dict(template=8,  transition="flash",      grade="warm",    drift=0.07, speed=1.0),
     "build_up":     dict(template=5,  transition="speed_ramp", grade="natural", drift=0.06, speed=1.0),
-    "staged":       dict(template=7,  transition="crossfade",  grade="bright",  drift=0.05, speed=0.9),
+    "staged":       dict(template=7,  transition="crossfade",  grade="bright",  drift=0.05, speed=1.0),
 }
-ALT_TEMPLATES = [1, 2, 9, 3, 4, 6, 8, 10, 5, 7]
+# No slow motion anywhere: the AI clips are 24 frames a second, and slowing them down repeats frames (looks laggy).
+ALT_TEMPLATES = [1, 2, 9, 3, 4, 6, 8, 5, 7]   # 10 (Cinema Letterbox) left out: its bars eat too much of a tall video
 
 # The most photos each short video can hold. Keep in sync with REEL_MAX in web/src/lib/pack.ts.
 REEL_MAX = {"teaser": 8, "just_listed": 7, "price_reveal": 8, "top_features": 7, "open_house": 8,
@@ -180,7 +181,9 @@ def build_pack(job, listing):
     def variant(kind, n_off, **kw):
         st = dict(STYLES[kind])
         tpl = st.pop("template")
-        if tpl in used:   # never repeat a text style inside one pack
+        if tpl == 0:      # same text style as the realtor's walkthrough
+            tpl = mine
+        elif tpl in used:   # never repeat a text style inside one pack
             tpl = next((t for t in ALT_TEMPLATES if t not in used), tpl)
         used.add(tpl)
         speed = st.pop("speed")
@@ -198,9 +201,9 @@ def build_pack(job, listing):
         outro="simple", outro_kicker="See the full tour", outro_headline=where,
     )})
 
-    # 3. Just Listed: cinematic slow motion with letterbox bars. Front, living, kitchen, suite, outdoors.
+    # 3. Just Listed: in the realtor's own text style, normal speed with soft dissolves. Front, living, kitchen, suite, outdoors.
     pack.append({"kind": "just_listed", "fmt": "9:16", "job": variant("just_listed", 2,
-        shots=cut(chosen("just_listed", by_roles(shots, ["living", "kitchen", "bed", "outdoor"], 5)), 3.8, speed=0.8),
+        shots=cut(chosen("just_listed", by_roles(shots, ["living", "kitchen", "bed", "outdoor"], 5)), 3.2, speed=1.0),
         kicker="Just listed", headline=job.get("headline", ""),
     )})
 
@@ -225,7 +228,7 @@ def build_pack(job, listing):
         seq = chosen("top_features", [opener] + feats)
         if len(seq) >= 3:
             pack.append({"kind": "top_features", "fmt": "9:16", "job": variant("top_features", 4,
-                shots=cut(seq, 3.6, speed=0.85),
+                shots=cut(seq, 3.2, speed=1.0),
                 kicker=f"{len(seq) - 1} things we love", headline=head,
             )})
 
