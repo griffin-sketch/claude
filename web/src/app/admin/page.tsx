@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { api } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 import { AiEdit } from "@/components/AiEdit";
 import type { User } from "@supabase/supabase-js";
 import { STATUS_LABEL, type ListingStatus } from "@/lib/types";
@@ -276,7 +277,7 @@ function Accounts({ list }: { list: Account[] }) {
   const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Never");
   return (
     <>
-      <FreeMonthEmail list={list} />
+      <div className="flex flex-wrap gap-3"><FreeMonthEmail list={list} /><OutsideMls /></div>
       <label className="w-full sm:w-64">
         <span className="sr-only">Search accounts</span>
         <input className="input" placeholder="Search name, email or company" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -316,6 +317,54 @@ function Accounts({ list }: { list: Account[] }) {
         </table>
       </div>
     </>
+  );
+}
+
+/** Get an MLS link for an unbranded video made outside Tourvo. */
+function OutsideMls() {
+  const [open, setOpen] = useState(false);
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [url, setUrl] = useState("");
+  const go = async () => {
+    if (!file || !address.trim()) return;
+    setMsg(""); setUrl("");
+    try {
+      setBusy("Uploading video…");
+      const slot = await api<{ path: string; token: string }>("/api/admin", { mlsUpload: { prepare: true } });
+      const up = await supabase().storage.from("videos").uploadToSignedUrl(slot.path, slot.token, file, { contentType: "video/mp4" });
+      if (up.error) throw new Error(up.error.message);
+      setBusy("Making the link…");
+      const r = await api<{ url: string }>("/api/admin", { mlsUpload: { path: slot.path, address, city_line: city } });
+      setUrl(r.url); setAddress(""); setCity(""); setFile(null);
+    } catch (e) { setMsg((e as Error).message); }
+    setBusy("");
+  };
+  if (!open) return <button type="button" className="btn-ghost" onClick={() => setOpen(true)}>MLS link for an outside video</button>;
+  return (
+    <div className="card w-full p-5">
+      <h3 className="font-semibold">MLS link for a video made outside Tourvo</h3>
+      <p className="mt-1 text-sm text-ink-soft">
+        Upload the <b>unbranded</b> version: no agent name, photo, phone, logo or brokerage anywhere in the video, or NTREIS can pull it.
+        The link plays it on mls.gettourvo.com with just the address.
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <input className="input" placeholder="Address (123 Oak St)" value={address} onChange={(e) => setAddress(e.target.value)} />
+        <input className="input" placeholder="City, state, zip" value={city} onChange={(e) => setCity(e.target.value)} />
+      </div>
+      <input type="file" accept="video/mp4" className="mt-3 block text-sm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      <button type="button" className="btn-gold mt-4 px-5" disabled={!!busy || !file || !address.trim()} onClick={go}>{busy || "Make MLS link"}</button>
+      {url && (
+        <p className="mt-3 break-all text-sm">
+          MLS link: <a href={url} target="_blank" rel="noopener" className="font-semibold underline">{url}</a>{" "}
+          <button type="button" className="underline" onClick={() => navigator.clipboard.writeText(url)}>Copy</button>
+        </p>
+      )}
+      {msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
+    </div>
   );
 }
 

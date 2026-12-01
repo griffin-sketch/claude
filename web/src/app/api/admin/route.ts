@@ -25,6 +25,9 @@ export async function POST(request: Request) {
     if (typeof body?.listing === "string") return Response.json(await media(db, body.listing));
 
     // Hand a listing you built to a realtor's account, using one of their videos: { deliver: { id, email } }
+    if (body?.mlsUpload) {
+      return Response.json(await mlsUpload(db, user.id, body.mlsUpload));
+    }
     if (body?.campaign?.kind === "free-month") {
       return Response.json(await freeMonthCampaign(db, user.email ?? "", body.campaign));
     }
@@ -305,4 +308,33 @@ async function freeMonthCampaign(db: ReturnType<typeof admin>, me: string, c: { 
     await new Promise((r) => setTimeout(r, 600));   // stay under Resend's rate limit
   }
   return { sent, skipped, failed };
+}
+
+/**
+ * MLS link for a video made outside Tourvo. Step 1 (prepare) hands back a signed upload slot in the videos bucket so
+ * the browser can send a big file straight to storage; step 2 makes a finished listing whose only video is that file,
+ * marked as the MLS version, so mls.gettourvo.com/<token> serves it.
+ */
+async function mlsUpload(db: ReturnType<typeof admin>, adminId: string, m: { prepare?: boolean; path?: unknown; address?: unknown; city_line?: unknown }) {
+  if (m.prepare) {
+    const path = `${adminId}/outside-mls/${crypto.randomUUID()}.mp4`;
+    const { data, error } = await db.storage.from("videos").createSignedUploadUrl(path);
+    if (error || !data) throw new HttpError(500, "Couldn't start the upload. Try again.");
+    return { path, token: data.token };
+  }
+  const path = String(m.path ?? "");
+  if (!path.startsWith(`${adminId}/outside-mls/`) || !path.endsWith(".mp4")) throw new HttpError(400, "Upload the video first.");
+  const address = String(m.address ?? "").trim().slice(0, 120);
+  const city = String(m.city_line ?? "").trim().slice(0, 120);
+  if (!address) throw new HttpError(400, "Add the listing address.");
+  const { data: l, error } = await db.from("listings").insert({
+    user_id: adminId, status: "done", address, city_line: city, headline: address, paid: true, paid_via: "comp", post_to: ["mls"],
+  }).select("id, mls_token").single();
+  if (error || !l) throw new HttpError(500, error?.message || "Couldn't save the listing.");
+  const { error: rErr } = await db.from("renders").insert({ listing_id: l.id, format: "16:9", kind: "mls", video_path: path, version: 1 });
+  if (rErr) {
+    await db.from("listings").delete().eq("id", l.id);
+    throw new HttpError(500, rErr.message);
+  }
+  return { url: `https://mls.gettourvo.com/${l.mls_token}`, listingId: l.id };
 }
