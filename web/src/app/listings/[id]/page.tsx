@@ -1132,9 +1132,19 @@ function Editor({ id, user }: { id: string; user: User }) {
                     <div className="grid flex-1 gap-2 sm:grid-cols-2">
                       <div className="flex items-center justify-between gap-2 sm:col-span-2">
                         <p className="text-sm font-semibold">{i === 0 ? "Opening shot" : sh.label || `Photo ${i + 1}`}</p>
+                        <span className="flex items-center gap-2">
                         {preview === "wide" && sh.clip_status === "ready" && (
                           <button className="btn-ghost py-1.5" disabled={redosLeft <= 0} onClick={() => redo(sh)}>Redo</button>
                         )}
+                        {preview === "wide" && listing?.status === "review" && sh.clip_status !== "generating" && sh.clip_status !== "redo" && (
+                          <button className="py-1.5 text-sm text-ink-soft underline underline-offset-2 hover:text-danger disabled:opacity-50"
+                            disabled={shots.length <= MIN_PHOTOS}
+                            title={shots.length <= MIN_PHOTOS ? `A video needs at least ${MIN_PHOTOS} photos` : "Leave this clip out of your videos"}
+                            onClick={() => { if (window.confirm("Remove this clip? It won't be in any of your videos.")) remove(sh); }}>
+                            Remove
+                          </button>
+                        )}
+                        </span>
                         {preview === "wide" && sh.clip_status === "failed" && (
                           <button className="btn-ghost py-1.5" onClick={() => redo(sh)}>Try again (free)</button>
                         )}
