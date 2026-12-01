@@ -76,6 +76,8 @@ export function expandNumbered(urls: string[], max = 300): string[] {
  * HAR: https://media-<mls>.harstatic.com/<listing>/<size>/<photo>.jpeg, where <size> "hr" is the full-size photo.
  * HAR also shows some listings' photos from Realtor.com's image server (lh.rdcpix.com/<id>l-f<n>r.jpg, sometimes
  * over plain http) and the same file at pics.harstatic.com/{lr,hr}/<id>l-f<n>r.jpg: keep one https copy of each.
+ * Zillow: photos.zillowstatic.com/fp/<photo id>-<size>.<jpg|webp> comes in ~25 sizes per photo; keep one, the
+ * largest uncropped JPEG (1536x1152).
  */
 export function fullSize(urls: string[]): string[] {
   const out: string[] = [];
@@ -83,6 +85,13 @@ export function fullSize(urls: string[]): string[] {
   for (const u of urls) {
     let big = u.replace(/^(https?:\/\/[^/]*harstatic\.com\/\d+\/)[a-z]{1,6}(\/\d+\.(?:jpe?g|png|webp))(\?.*)?$/i, "$1hr$2");
     big = big.replace(/^http:\/\/([a-z0-9-]+\.rdcpix\.com\/)/i, "https://$1").replace(/^(https?:\/\/pics\.harstatic\.com\/)[a-z]{1,4}\//i, "$1hr/");
+    const z = big.match(/^https?:\/\/photos\.zillowstatic\.com\/fp\/([0-9a-f]{16,})-[^/?#]+\.(?:jpe?g|webp|png)(?:\?.*)?$/i);
+    if (z) {
+      if (names.has(`z:${z[1]}`)) continue;
+      names.add(`z:${z[1]}`);
+      out.push(`https://photos.zillowstatic.com/fp/${z[1]}-uncropped_scaled_within_1536_1152.jpg`);
+      continue;
+    }
     const photo = big.match(/^https:\/\/(?:[a-z0-9-]+\.rdcpix\.com|pics\.harstatic\.com\/[a-z]{1,4})\/([0-9a-f]{32}l-[a-z]\d+r\.jpe?g)$/i)?.[1];
     if (photo) {
       if (names.has(photo)) continue;
