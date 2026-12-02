@@ -1230,7 +1230,17 @@ function Editor({ id, user }: { id: string; user: User }) {
           </div>
         </section>
       )}
-      {step === "videos" && status === "done" && (
+      {step === "videos" && status === "done" && listing?.locked && (
+        <section className="card p-4 sm:p-6">
+          <h2 className="font-display text-2xl">These videos are locked</h2>
+          <p className="mt-1 text-sm text-ink-soft">
+            This listing used your free month&apos;s video, and the free month was canceled before your first payment. Start a plan to
+            unlock it: your videos come right back, ready to download and share.
+          </p>
+          <Link href="/billing" className="btn-gold mt-4 inline-block">Start a plan</Link>
+        </section>
+      )}
+      {step === "videos" && status === "done" && !listing?.locked && (
         <section className="card p-4 sm:p-6">
           <h2 className="font-display text-2xl">Your videos are ready</h2>
           <p className="mb-5 mt-1 text-sm text-ink-soft">
