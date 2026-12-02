@@ -98,7 +98,23 @@ function Editor({ id, user }: { id: string; user: User }) {
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);   // "all" or a shot id while the AI names rooms
+  const [nameStyle, setNameStyle] = useState("classic");
   const sb = supabase();
+
+  /** Let the AI look at the photos and write the room names (all of them, or one photo). */
+  async function nameRooms(shotId?: string) {
+    setNaming(shotId ?? "all");
+    setError("");
+    try {
+      const res = await api<{ rooms?: { id: string; label: string; sub: string }[] }>("/api/rooms", { listingId: id, style: nameStyle, shotId });
+      const byId = new Map((res.rooms ?? []).map((r) => [r.id, r]));
+      setShots((prev) => prev.map((s) => (byId.has(s.id) ? { ...s, label: byId.get(s.id)!.label, sub: byId.get(s.id)!.sub } : s)));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setNaming(null);
+  }
 
   const load = useCallback(async () => {
     const [{ data: l, error: le }, { data: s }, { data: r }] = await Promise.all([
@@ -780,6 +796,25 @@ function Editor({ id, user }: { id: string; user: User }) {
               </button>
             )}
           </div>
+          {labelsEditable && shots.length > 1 && (
+            <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-line p-3">
+              <span className="mr-1 text-sm">
+                <span className="font-semibold">Let us name your rooms.</span>{" "}
+                <span className="text-ink-soft">We look at each photo and write the text. You can edit any of it.</span>
+              </span>
+              <span className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                <select aria-label="Naming style" className="input !w-auto !py-2 text-sm" value={nameStyle}
+                  onChange={(e) => setNameStyle(e.target.value)} disabled={!!naming}>
+                  <option value="classic">Classic</option>
+                  <option value="creative">Creative</option>
+                  <option value="luxury">Luxury</option>
+                </select>
+                <button type="button" className="btn-primary !py-2 text-sm" disabled={!!naming} onClick={() => nameRooms()}>
+                  {naming === "all" ? "Looking at your photos…" : shots.slice(1).some((s) => s.label) ? "✨ Rewrite room names" : "✨ Write room names"}
+                </button>
+              </span>
+            </div>
+          )}
           <datalist id="rooms">
             {ROOM_SUGGESTIONS.map((r) => (
               <option key={r} value={r} />
@@ -825,7 +860,8 @@ function Editor({ id, user }: { id: string; user: User }) {
                     <span className="font-semibold text-ink">Opening shot.</span> The address shows here, so no room name needed.
                   </p>
                 ) : (
-                  <RoomName shot={sh} disabled={!labelsEditable} onSave={(patch) => saveShot(sh, patch)} />
+                  <RoomName shot={sh} disabled={!labelsEditable || !!naming} onSave={(patch) => saveShot(sh, patch)}
+                    rewriting={naming === sh.id || naming === "all"} onRewrite={() => nameRooms(sh.id)} />
                 )}
               </li>
             ))}
@@ -1297,12 +1333,20 @@ function Editor({ id, user }: { id: string; user: User }) {
 
 
 /** Room name under a photo, with an optional detail line that stays hidden until asked for. */
-function RoomName({ shot, disabled, onSave }: { shot: Shot; disabled: boolean; onSave: (patch: Partial<Shot>) => void }) {
+function RoomName({ shot, disabled, onSave, rewriting, onRewrite }: {
+  shot: Shot; disabled: boolean; onSave: (patch: Partial<Shot>) => void; rewriting?: boolean; onRewrite?: () => void;
+}) {
   const [showDetail, setShowDetail] = useState(!!shot.sub);
+  if (shot.sub && !showDetail) setShowDetail(true);   // the AI just wrote a detail line
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={`flex flex-col gap-1.5 ${rewriting ? "animate-pulse" : ""}`}>
       <ShotField disabled={disabled} list="rooms" placeholder="Room name" value={shot.label}
         onSave={(v) => onSave({ label: v })} />
+      {onRewrite && !disabled && shot.label && (
+        <button type="button" onClick={onRewrite} className="self-start px-1 text-xs font-medium text-ink-soft hover:text-ink">
+          ↻ Try another name
+        </button>
+      )}
       {showDetail ? (
         <ShotField disabled={disabled} placeholder="Detail, e.g. Quartz island" value={shot.sub}
           onSave={(v) => onSave({ sub: v })} />
