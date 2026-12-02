@@ -9,6 +9,12 @@ import { supabase } from "@/lib/supabase";
 import { STATUS_LABEL, type Listing } from "@/lib/types";
 import { TEMPLATES } from "@/lib/config";
 
+const BRANDING_SKIP_KEY = "tourvo_branding_skip_";
+
+function skippedBranding(uid: string) {
+  try { return localStorage.getItem(BRANDING_SKIP_KEY + uid) === "1"; } catch { return false; }
+}
+
 function Listings({ user }: { user: User }) {
   const router = useRouter();
   const [rows, setRows] = useState<Listing[] | null>(null);
@@ -20,11 +26,22 @@ function Listings({ user }: { user: User }) {
       .from("listings")
       .select("*")
       .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (error) setError(error.message);
-        setRows((data as Listing[]) ?? []);
+        const list = (data as Listing[]) ?? [];
+        // a brand-new account that signed up on its own: set up branding before the first video
+        if (!error && list.length === 0 && !skippedBranding(user.id)) {
+          const { data: prof } = await supabase().from("profiles")
+            .select("full_name, phone, brokerage, company, logo_path, headshot_path").eq("id", user.id).single();
+          const blank = !prof || !(prof.full_name || prof.phone || prof.brokerage || prof.company || prof.logo_path || prof.headshot_path);
+          if (blank) {
+            router.replace("/settings?welcome=1");
+            return;
+          }
+        }
+        setRows(list);
       });
-  }, []);
+  }, [user.id, router]);
 
   async function create() {
     setCreating(true);

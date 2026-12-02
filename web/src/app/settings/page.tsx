@@ -2,13 +2,20 @@
 
 import { svgToPng } from "@/lib/svgToPng";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { AppShell } from "@/components/AppShell";
 import { fileExt, signedUrl, supabase } from "@/lib/supabase";
 import type { Profile } from "@/lib/types";
 
+const BRANDING_SKIP_KEY = "tourvo_branding_skip_";
+
 function Branding({ user }: { user: User }) {
+  const router = useRouter();
   const [p, setP] = useState<Profile | null>(null);
+  // a new account lands here first (see the dashboard), before making its first video
+  // (rendered only after sign-in, in the browser, so window is there)
+  const [welcome] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("welcome") === "1");
   const [previews, setPreviews] = useState<{ headshot?: string; logo?: string }>({});
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState("");
@@ -66,12 +73,31 @@ function Branding({ user }: { user: User }) {
       .eq("id", user.id);
     setSaving(false);
     setNote(error ? error.message : "Saved. Your next videos will use this.");
+    if (!error && welcome) router.push("/dashboard");
+  }
+
+  function skip() {
+    try { localStorage.setItem(BRANDING_SKIP_KEY + user.id, "1"); } catch { /* fine */ }
+    router.push("/dashboard");
   }
 
   return (
     <div className="max-w-2xl">
-      <h1 className="font-display text-4xl">Your branding</h1>
-      <p className="mb-6 text-sm text-ink-soft">This goes on the closing card of every video.</p>
+      {welcome ? (
+        <>
+          <p className="eyebrow">Welcome to Tourvo · Step 1 of 2</p>
+          <h1 className="mt-2 font-display text-4xl">First, add your branding</h1>
+          <p className="mb-6 text-sm text-ink-soft">
+            Your name, brokerage, phone and logo go on the closing card of every video, so buyers know who to call.
+            Takes about a minute. Next you&apos;ll make your first video.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className="font-display text-4xl">Your branding</h1>
+          <p className="mb-6 text-sm text-ink-soft">This goes on the closing card of every video.</p>
+        </>
+      )}
       <form onSubmit={save} className="card space-y-5 p-6">
         <fieldset>
           <legend className="label">I am a…</legend>
@@ -157,7 +183,12 @@ function Branding({ user }: { user: User }) {
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <button className="btn-primary" disabled={saving}>{saving ? "Saving…" : "Save branding"}</button>
+          <button className="btn-primary" disabled={saving}>
+            {saving ? "Saving…" : welcome ? "Save and make my first video" : "Save branding"}
+          </button>
+          {welcome && (
+            <button type="button" onClick={skip} className="text-sm text-ink-soft underline underline-offset-4">Skip for now</button>
+          )}
           {note && <span className="text-sm text-ink-soft">{note}</span>}
         </div>
       </form>
