@@ -52,7 +52,7 @@ export function freeMonthEmail(site = "https://www.gettourvo.com") {
         <tr><td align="center" style="padding:8px 36px 12px 36px;">
           <a href="${cta}" style="display:inline-block;background:${clay};color:#ffffff;text-decoration:none;font:700 17px/1 ${sans};padding:18px 34px;border-radius:999px;">Start my free month</a>
         </td></tr>
-        <tr><td align="center" style="padding:0 36px 30px 36px;font:13px/1.5 ${sans};color:#8a7a72;">You'll add a card to start. Cancel anytime before it renews.</td></tr>
+        <tr><td align="center" style="padding:0 36px 30px 36px;font:13px/1.5 ${sans};color:#8a7a72;">You'll add a card to start. Cancel anytime before it renews; canceling during the free month ends it right away.</td></tr>
         <tr><td style="padding:22px 36px 30px 36px;border-top:1px solid ${line};font:15px/1.6 ${sans};color:${soft};">
           Want help making your first one? Just reply to this email and I'll walk you through it.<br><br>
           <span style="font:italic 600 18px/1 ${serif};color:${ink};">Griffin</span><br>
@@ -74,7 +74,7 @@ Thanks for making a Tourvo account. I wanted to give you your first month free s
 Upload your listing photos, pick a style, and Tourvo turns them into a walkthrough video and Reels in a few minutes. No filming.
 
 Start your free month: ${cta}
-Starter plan, free for 30 days with 1 video included. You'll add a card to start, and you can cancel anytime before it renews.
+Starter plan, free for 30 days with 1 video included. You'll add a card to start, and you can cancel anytime before it renews (canceling during the free month ends it right away).
 
 Want help making your first one? Just reply and I'll walk you through it.
 

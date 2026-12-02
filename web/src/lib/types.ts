@@ -59,6 +59,8 @@ export type Listing = {
   outro: "branded" | "client" | "simple" | "none";
   paid: boolean;
   paid_via: "single" | "credit" | "comp" | "trial" | null;
+  from_trial?: boolean; // made with the free month's video
+  locked?: boolean; // free month canceled before paying: videos can't be played or downloaded
   error: string | null;
   created_at: string;
   updated_at: string;

@@ -9,8 +9,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function find(token: string) {
   if (!UUID.test(token)) return null;
   const db = admin();
-  const { data: l } = await db.from("listings").select("id, address, city_line, status").eq("mls_token", token).single();
-  if (!l || l.status !== "done") return null;
+  const { data: l } = await db.from("listings").select("id, address, city_line, status, locked").eq("mls_token", token).single();
+  if (!l || l.status !== "done" || l.locked) return null;
   const { data: r } = await db.from("renders").select("video_path").eq("listing_id", l.id).eq("kind", "mls").order("version", { ascending: false }).limit(1).maybeSingle();
   if (!r) return null;
   const { data } = await db.storage.from("videos").createSignedUrl(r.video_path, 60 * 60 * 24);

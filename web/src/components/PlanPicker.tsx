@@ -80,7 +80,7 @@ export function PlanPicker({
               </p>
               {free && (
                 <p className="-mt-1 rounded-lg bg-gold-soft px-3 py-2 text-xs text-ink">
-                  <b>First {TRIAL_DAYS} days free</b> with {TRIAL_VIDEOS} video included. Card required; cancel before day {TRIAL_DAYS} and you won&apos;t be charged.
+                  <b>First {TRIAL_DAYS} days free</b> with {TRIAL_VIDEOS} video included. Card required; cancel before day {TRIAL_DAYS} and you won&apos;t be charged. Canceling during the free month ends it right away, and the free video can&apos;t be downloaded or shared unless you start a plan.
                 </p>
               )}
               <ul className="space-y-1.5 text-sm text-ink-soft">

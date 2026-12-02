@@ -50,10 +50,18 @@ export default async function SharePage({ params }: PageProps<"/share/[token]">)
   const db = admin();
   const { data: l } = await db
     .from("listings")
-    .select("id, user_id, address, city_line, status, client_name")
+    .select("id, user_id, address, city_line, status, client_name, locked")
     .eq("share_token", token)
     .single();
   if (!l) notFound();
+  if (l.locked) {
+    return (
+      <main className="mx-auto max-w-xl px-6 py-24 text-center">
+        <h1 className="font-display text-4xl">These videos aren&apos;t available</h1>
+        <p className="mt-3 text-ink-soft">Ask the agent who sent this link for a new one.</p>
+      </main>
+    );
+  }
   const [{ data: renders }, { data: prof }] = await Promise.all([
     db.from("renders").select("kind, format, video_path, version").eq("listing_id", l.id).neq("kind", "mls"),
     db.from("profiles").select("full_name, company, account_type").eq("id", l.user_id).single(),

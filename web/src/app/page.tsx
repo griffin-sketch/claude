@@ -50,7 +50,7 @@ const STEPS = [
 
 const FAQ = [
   ["Can I get staged photos too?", "Yes. Stage any empty room in one of eight furniture styles and see a free preview. Every plan includes 10 to 40 full-size staged photos a month; without a plan they're $5 each."],
-  ["Can I try it first?", "Yes. Starter is free for your first 30 days, with 1 listing video included. A card is required, and if you cancel before day 30 you won't be charged."],
+  ["Can I try it first?", "Yes. Starter is free for your first 30 days, with 1 listing video included. A card is required, and if you cancel before day 30 you won't be charged. If you cancel during the free month, it ends right away and the free video is locked unless you start a plan."],
   ["What if I use up my videos?", `Add as many extra videos as you need for $${EXTRA_VIDEO_PRICE} each, right from your listing. Your plan refills on its next renewal.`],
   ["Will it change how the home looks?", "No. The camera moves, the room stays as photographed. If a clip ever looks off, redo it before your video is made."],
   ["What photos work best?", "Your professional listing photos, wide and well lit. Phone photos work too, though bright, level shots give the smoothest moves."],

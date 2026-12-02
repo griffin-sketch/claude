@@ -39,6 +39,9 @@ formats, and clip redos.
   `checkout.session.completed`, `invoice.paid`, `customer.subscription.updated`,
   `customer.subscription.deleted`.
 - Emails in `ADMIN_EMAILS` skip payment (testing and comps).
+- Free month: canceling during the trial ends it immediately (the webhook cancels the subscription as soon as Stripe
+  marks it to cancel), and the listing made with the trial's video is locked (`listings.locked`, migration 0026) until
+  the first real payment. Storage rules block locked videos and clips; share and MLS links show nothing.
 
 ## Local engine use
 
