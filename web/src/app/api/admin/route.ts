@@ -1,4 +1,4 @@
-import { admin, fail, HttpError, isAdmin, requireUser } from "@/lib/server";
+import { admin, fail, HttpError, isAdmin, requireUser, demoKey } from "@/lib/server";
 import { freeMonthEmail } from "@/lib/emails/freeMonth";
 import { EXTRA_VIDEO_PRICE, grant, isInterval, isPlan, perMonth, PLANS } from "@/lib/plans";
 
@@ -25,6 +25,17 @@ export async function POST(request: Request) {
     if (typeof body?.listing === "string") return Response.json(await media(db, body.listing));
 
     // Hand a listing you built to a realtor's account, using one of their videos: { deliver: { id, email } }
+    if (typeof body?.demoLink === "string") {
+      const { data: l } = await db.from("listings").select("id, share_token, status").eq("id", body.demoLink).single();
+      if (!l) throw new HttpError(404, "Listing not found.");
+      let token = l.share_token as string | null;
+      if (!token) {
+        token = crypto.randomUUID();
+        const { error } = await db.from("listings").update({ share_token: token }).eq("id", l.id);
+        if (error) throw new HttpError(500, error.message);
+      }
+      return Response.json({ url: `https://www.gettourvo.com/demo/${token}?k=${demoKey(token)}` });
+    }
     if (body?.mlsUpload) {
       return Response.json(await mlsUpload(db, user.id, body.mlsUpload));
     }

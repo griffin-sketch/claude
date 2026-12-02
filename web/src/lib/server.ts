@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac } from "node:crypto";
 import Stripe from "stripe";
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { EXTRA_VIDEO_PRICE, grant, INTERVALS, PLANS, TRIAL_DAYS, TRIAL_PLAN, type IntervalId, type PlanId } from "@/lib/plans";
@@ -162,4 +163,10 @@ export async function extraVideoCheckout(opts: { user: User; listingId: string; 
     cancel_url: opts.cancelUrl,
   });
   return session.url;
+}
+
+
+/** Signature for a public demo link (/demo/<share token>?k=...), so only links made in the admin page open. */
+export function demoKey(token: string) {
+  return createHmac("sha256", env("SUPABASE_SERVICE_ROLE_KEY")).update(`demo:${token}`).digest("base64url").slice(0, 16);
 }

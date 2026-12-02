@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { admin, isAdmin } from "@/lib/server";
+import { admin, demoKey, isAdmin } from "@/lib/server";
 import { Logo } from "@/components/Logo";
 
 export const dynamic = "force-dynamic";
@@ -32,16 +32,21 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
 
 /**
  * Public sample of a video pack, for showing prospects what Tourvo makes. No sign-in, watch only (no downloads).
- * Only listings in a Tourvo admin account can be shown here; client links (/share) still need an account.
+ * Opens for listings in a Tourvo admin account, or any listing whose link was made on the admin page (signed ?k=).
+ * Client links (/share) still need an account.
  */
-export default async function DemoPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function DemoPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ k?: string }> }) {
   const { token } = await params;
+  const { k } = await searchParams;
   if (!UUID.test(token)) notFound();
   const db = admin();
   const { data: l } = await db.from("listings").select("id, user_id, address, city_line").eq("share_token", token).single();
   if (!l) notFound();
-  const owner = await db.auth.admin.getUserById(l.user_id).then((r) => r.data.user).catch(() => null);
-  if (!owner || !isAdmin(owner)) notFound();
+  // open if it's in Tourvo's own account, or the link was made on the admin page (signed) for a delivered pack
+  if (k !== demoKey(token)) {
+    const owner = await db.auth.admin.getUserById(l.user_id).then((r) => r.data.user).catch(() => null);
+    if (!owner || !isAdmin(owner)) notFound();
+  }
 
   const { data: renders } = await db.from("renders").select("kind, format, video_path, version").eq("listing_id", l.id).neq("kind", "mls");
   if (!renders?.length) notFound();

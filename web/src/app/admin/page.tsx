@@ -63,6 +63,17 @@ function Admin({ user }: { user: User }) {
       setError((e as Error).message);
     }
   };
+  const [demoCopied, setDemoCopied] = useState<string | null>(null);
+  const copyDemo = async (id: string) => {
+    try {
+      const r = await api<{ url: string }>("/api/admin", { demoLink: id });
+      try { await navigator.clipboard.writeText(r.url); } catch { window.prompt("Copy this demo link:", r.url); }
+      setDemoCopied(id);
+      setTimeout(() => setDemoCopied(null), 2500);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   const setBranding = (id: string, value: boolean | null | "agent") =>
     api("/api/admin", { branding: { id, value } }).then(load).catch((e) => setError(e.message));
   useEffect(() => {
@@ -157,6 +168,12 @@ function Admin({ user }: { user: User }) {
                       <option value="agent">Off, agent&apos;s logo in corner</option>
                     </select>
                   </label>
+                  {r.status === "done" && (
+                    <button type="button" className="mt-1.5 block text-xs font-semibold text-ink underline underline-offset-2"
+                      title="Public sample anyone can watch: no sign-in, no downloads" onClick={() => copyDemo(r.id)}>
+                      {demoCopied === r.id ? "Demo link copied" : "Copy demo link"}
+                    </button>
+                  )}
                   {r.mine && r.status === "done" && (
                     <button type="button" className="mt-1.5 block text-xs font-semibold text-ink underline underline-offset-2"
                       onClick={() => deliverTo(r.id, r.address)}>
