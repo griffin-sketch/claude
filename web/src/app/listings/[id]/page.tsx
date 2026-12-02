@@ -100,18 +100,20 @@ function Editor({ id, user }: { id: string; user: User }) {
   const [busy, setBusy] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);   // "all" or a shot id while the AI names rooms
   const [nameStyle, setNameStyle] = useState("classic");
+  const [nameError, setNameError] = useState("");
   const sb = supabase();
 
   /** Let the AI look at the photos and write the room names (all of them, or one photo). */
-  async function nameRooms(shotId?: string) {
+  async function nameRooms(shotId?: string, style = nameStyle) {
+    setNameStyle(style);
     setNaming(shotId ?? "all");
-    setError("");
+    setNameError("");
     try {
-      const res = await api<{ rooms?: { id: string; label: string; sub: string }[] }>("/api/rooms", { listingId: id, style: nameStyle, shotId });
+      const res = await api<{ rooms?: { id: string; label: string; sub: string }[] }>("/api/rooms", { listingId: id, style, shotId });
       const byId = new Map((res.rooms ?? []).map((r) => [r.id, r]));
       setShots((prev) => prev.map((s) => (byId.has(s.id) ? { ...s, label: byId.get(s.id)!.label, sub: byId.get(s.id)!.sub } : s)));
     } catch (e) {
-      setError((e as Error).message);
+      setNameError((e as Error).message);
     }
     setNaming(null);
   }
@@ -803,16 +805,20 @@ function Editor({ id, user }: { id: string; user: User }) {
                 <span className="text-ink-soft">We look at each photo and write the text. You can edit any of it.</span>
               </span>
               <span className="flex flex-wrap items-center gap-2 sm:ml-auto">
-                <select aria-label="Naming style" className="input !w-auto !py-2 text-sm" value={nameStyle}
-                  onChange={(e) => setNameStyle(e.target.value)} disabled={!!naming}>
-                  <option value="classic">Classic</option>
-                  <option value="creative">Creative</option>
-                  <option value="luxury">Luxury</option>
-                </select>
-                <button type="button" className="btn-primary !py-2 text-sm" disabled={!!naming} onClick={() => nameRooms()}>
-                  {naming === "all" ? "Looking at your photos…" : shots.slice(1).some((s) => s.label) ? "✨ Rewrite room names" : "✨ Write room names"}
-                </button>
+                {naming === "all" ? (
+                  <span className="text-sm font-semibold">Looking at your photos…</span>
+                ) : (
+                  <>
+                    <span className="text-xs text-muted">Write them in a style:</span>
+                    {[["classic", "Classic"], ["creative", "Creative"], ["luxury", "Luxury"]].map(([k, name]) => (
+                      <button key={k} type="button" className="btn-ghost !py-2 text-sm" disabled={!!naming} onClick={() => nameRooms(undefined, k)}>
+                        ✨ {name}
+                      </button>
+                    ))}
+                  </>
+                )}
               </span>
+              {nameError && <p className="w-full text-sm text-danger">{nameError}</p>}
             </div>
           )}
           <datalist id="rooms">
