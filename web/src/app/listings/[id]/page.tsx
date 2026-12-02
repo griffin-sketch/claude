@@ -18,6 +18,7 @@ import { EffectPicker } from "@/components/EffectPicker";
 import { EndFramePicker } from "@/components/EndFramePicker";
 import { api } from "@/lib/api";
 import { useMaxPhotos, usePrivateTemplates } from "@/lib/useMaxPhotos";
+import { OWNER_MAX_PHOTOS } from "@/lib/config";
 import { PhotoLinkImport } from "@/components/PhotoLinkImport";
 import { HolidayDecor, undoDecor } from "@/components/HolidayDecor";
 
@@ -1474,25 +1475,32 @@ function MusicPicker({ listing, user, disabled, onSave }: {
 
 /** A private link the realtor or photographer sends to a client: they watch and download, no account needed. */
 function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<Listing>) => Promise<void> | void }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"" | "share" | "demo">("");
+  // Tourvo's own account can also copy a public demo link (no sign-in, watch only) to show prospects.
+  const owner = useMaxPhotos() >= OWNER_MAX_PHOTOS;
   const url = listing.share_token && typeof window !== "undefined" ? `${window.location.origin}/share/${listing.share_token}` : "";
-  async function make() {
+  async function make(kind: "share" | "demo") {
     const token = listing.share_token ?? crypto.randomUUID();
     if (!listing.share_token) await onSave({ share_token: token });
-    const link = `${window.location.origin}/share/${token}`;
+    const link = `${window.location.origin}/${kind}/${token}`;
     try {
       await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      setCopied(kind);
+      setTimeout(() => setCopied(""), 2500);
     } catch {
       /* clipboard blocked: the link is still shown */
     }
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button onClick={make} className="btn-primary">
-        {copied ? "Link copied" : listing.share_token ? "Copy client link" : "Share with client"}
+      <button onClick={() => make("share")} className="btn-primary">
+        {copied === "share" ? "Link copied" : listing.share_token ? "Copy client link" : "Share with client"}
       </button>
+      {owner && (
+        <button onClick={() => make("demo")} className="btn-ghost" title="Public sample anyone can watch, no sign-in or downloads">
+          {copied === "demo" ? "Demo link copied" : "Copy demo link"}
+        </button>
+      )}
       {url && <span className="max-w-full truncate text-xs text-muted">{url}</span>}
     </div>
   );
