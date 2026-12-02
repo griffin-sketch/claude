@@ -120,10 +120,15 @@ async function applyPlan(userId: string, sub: Stripe.Subscription, customer?: st
 }
 
 async function onInvoicePaid(invoice: Stripe.Invoice) {
-  // Renewals only; the first period is handled at checkout.
-  if (invoice.billing_reason !== "subscription_cycle") return;
   const customer = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
   if (!customer) return;
+  // Any real payment (not the $0 invoice that starts a free month) unlocks a free-month video for good.
+  if ((invoice.amount_paid ?? 0) > 0) {
+    const { data: payer } = await admin().from("profiles").select("id").eq("stripe_customer_id", customer).single();
+    if (payer) await admin().rpc("unlock_paid_videos", { p_user: payer.id });
+  }
+  // Renewals only; the first period is handled at checkout.
+  if (invoice.billing_reason !== "subscription_cycle") return;
   const subs = await stripe().subscriptions.list({ customer, status: "all", limit: 1 });
   const sub = subs.data[0];
   if (!sub) return;
@@ -134,15 +139,29 @@ async function onInvoicePaid(invoice: Stripe.Invoice) {
   }
 }
 
+/** Set to cancel during the free month? Stripe's portal schedules it for the trial's end; we want it now. */
+function canceledDuringTrial(sub: Stripe.Subscription) {
+  return sub.status === "trialing" && (sub.cancel_at_period_end || !!sub.cancel_at);
+}
+
 async function onSubscriptionChange(sub: Stripe.Subscription, type: string) {
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   const db = admin();
+  if (type === "customer.subscription.updated" && canceledDuringTrial(sub)) {
+    // Canceling the free month ends it right away. Stripe then sends customer.subscription.deleted (below).
+    await stripe().subscriptions.cancel(sub.id, { invoice_now: false, prorate: false });
+    return;
+  }
   if (type === "customer.subscription.deleted") {
     // Plan videos and staged photos end with the plan; free referral videos stay.
-    await db
+    const { data: prof } = await db
       .from("profiles")
       .update({ plan: "none", plan_interval: null, plan_status: "canceled", credits: 0, staging_credits: 0 })
-      .eq("stripe_customer_id", customer);
+      .eq("stripe_customer_id", customer)
+      .select("id")
+      .maybeSingle();
+    // A video made with the free month stays locked unless they've paid at least once (payment clears from_trial).
+    if (prof) await db.rpc("lock_trial_videos", { p_user: prof.id });
   } else {
     await db.from("profiles").update({ plan_status: sub.status }).eq("stripe_customer_id", customer);
   }
