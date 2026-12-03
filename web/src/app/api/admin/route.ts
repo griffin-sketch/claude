@@ -46,6 +46,19 @@ export async function POST(request: Request) {
       return Response.json(await deliver(db, body.deliver.id, String(body.deliver.email ?? ""), body.deliver.free === true));
     }
 
+    // Your own note on who an account is: { label: { id, name, company } }. Kept in the account's app metadata, which only
+    // the server can write, so it never touches the realtor's own profile or the branding on their videos.
+    if (body?.label && typeof body.label.id === "string") {
+      const { data: got, error: gErr } = await db.auth.admin.getUserById(body.label.id);
+      if (gErr || !got.user) throw new HttpError(404, "Account not found.");
+      const name = String(body.label.name ?? "").trim().slice(0, 80);
+      const company = String(body.label.company ?? "").trim().slice(0, 120);
+      const meta = { ...(got.user.app_metadata ?? {}), tourvo_label: name || company ? { name, company } : null };
+      const { error } = await db.auth.admin.updateUserById(body.label.id, { app_metadata: meta });
+      if (error) throw new HttpError(500, error.message);
+      return Response.json({ ok: true });
+    }
+
     // Tourvo branding switch: { branding: { id, value: true | false | null } }
     if (body?.branding && typeof body.branding.id === "string") {
       const v = body.branding.value;
@@ -83,6 +96,11 @@ export async function POST(request: Request) {
       db.auth.admin.listUsers({ perPage: 1000 }),
     ]);
     const email = new Map((users.data?.users ?? []).map((u) => [u.id, u.email ?? ""]));
+    const labelOf = (u: { app_metadata?: Record<string, unknown> }) => {
+      const t = u.app_metadata?.tourvo_label as { name?: string; company?: string } | null | undefined;
+      return { name: t?.name ?? "", company: t?.company ?? "" };
+    };
+    const label = new Map((users.data?.users ?? []).map((u) => [u.id, labelOf(u)]));
     const prof = new Map((profiles ?? []).map((p) => [p.id, p]));
     const perListing = new Map<string, { photos: number; ready: number; failed: number; attempts: number; vertical: number; effects: number }>();
     for (const s of shots ?? []) {
@@ -108,7 +126,8 @@ export async function POST(request: Request) {
       return {
         id: l.id, address: l.address || "Untitled", city: l.city_line, status: l.status, paid_via: l.paid_via, error: l.error,
         branding: (l.agent_bug ? "agent" : l.tourvo_branding ?? null) as boolean | null | "agent", mine: l.user_id === user.id,
-        created_at: l.created_at, updated_at: l.updated_at, email: email.get(l.user_id) ?? "", name: p?.company || p?.full_name || "",
+        created_at: l.created_at, updated_at: l.updated_at, email: email.get(l.user_id) ?? "",
+        name: p?.company || p?.full_name || label.get(l.user_id)?.company || label.get(l.user_id)?.name || "",
         account_type: p?.account_type ?? "agent", ...m, videos: videos.get(l.id) ?? 0, views: l.share_views ?? 0,
         ai_cost: Math.round(aiCost * 100) / 100, revenue: Math.round(revenue * 100) / 100,
       };
@@ -139,6 +158,7 @@ export async function POST(request: Request) {
         const m = listingsBy.get(u.id) ?? { total: 0, done: 0 };
         return {
           id: u.id, email: u.email ?? "", name: p?.full_name || "", company: p?.company || p?.brokerage || "",
+          label_name: label.get(u.id)?.name ?? "", label_company: label.get(u.id)?.company ?? "",
           phone: p?.phone || "", account_type: p?.account_type ?? "agent",
           provider: (u.app_metadata?.provider as string) || "email",
           plan: p?.plan && p.plan !== "none" ? `${p.plan}${p.plan_interval ? ` · ${p.plan_interval}` : ""}${p.plan_status && p.plan_status !== "active" ? ` (${p.plan_status})` : ""}` : "",

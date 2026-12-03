@@ -26,7 +26,7 @@ const REEL: Record<string, string> = {
 const ORDER = Object.keys(REEL);
 
 type Account = {
-  id: string; email: string; name: string; company: string; phone: string; account_type: string; provider: string;
+  id: string; email: string; name: string; company: string; label_name: string; label_company: string; phone: string; account_type: string; provider: string;
   plan: string; credits: number; created_at: string; last_sign_in_at: string | null; listings: number; finished: number;
 };
 type Data = {
@@ -287,10 +287,28 @@ function Viewer({ listingId, onClose }: { listingId: string; onClose: () => void
 }
 
 /** Every account that has signed up, newest first: who they are, how they signed in, and how far they've gotten. */
-function Accounts({ list }: { list: Account[] }) {
+function Accounts({ list: initial }: { list: Account[] }) {
+  const [list, setList] = useState(initial);
   const [q, setQ] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [form, setForm] = useState({ name: "", company: "" });
+  const [saving, setSaving] = useState(false);
+  const [saveErr, setSaveErr] = useState("");
   const term = q.trim().toLowerCase();
-  const shown = list.filter((a) => !term || `${a.name} ${a.email} ${a.company} ${a.phone}`.toLowerCase().includes(term));
+  const shown = list.filter((a) => !term || `${a.name} ${a.email} ${a.company} ${a.label_name} ${a.label_company} ${a.phone}`.toLowerCase().includes(term));
+  const startEdit = (a: Account) => {
+    setEditing(a.id); setSaveErr("");
+    setForm({ name: a.label_name || a.name, company: a.label_company || a.company });
+  };
+  const save = async (id: string) => {
+    setSaving(true); setSaveErr("");
+    try {
+      await api("/api/admin", { label: { id, name: form.name, company: form.company } });
+      setList((all) => all.map((a) => (a.id === id ? { ...a, label_name: form.name.trim(), label_company: form.company.trim() } : a)));
+      setEditing(null);
+    } catch (e) { setSaveErr((e as Error).message); }
+    setSaving(false);
+  };
   const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Never");
   return (
     <>
@@ -311,16 +329,41 @@ function Accounts({ list }: { list: Account[] }) {
           <tbody>
             {shown.map((a) => (
               <tr key={a.id} className="border-b border-line align-top last:border-0">
-                <td className="px-4 py-3">
-                  <span className="block font-semibold">{a.name || "No name yet"}</span>
-                  <span className="block text-xs text-muted">
-                    {a.email}{a.provider === "google" ? " · Google" : ""}{a.account_type === "photographer" ? " · photographer" : ""}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="block">{a.company || "—"}</span>
-                  {a.phone && <span className="block text-xs text-muted">{a.phone}</span>}
-                </td>
+                {editing === a.id ? (
+                  <td className="px-4 py-3" colSpan={2}>
+                    <span className="block text-xs text-muted">{a.email}</span>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <input className="input !w-44" placeholder="Name" value={form.name} autoFocus
+                        onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                        onKeyDown={(e) => { if (e.key === "Enter") save(a.id); if (e.key === "Escape") setEditing(null); }} />
+                      <input className="input !w-52" placeholder="Company / brokerage" value={form.company}
+                        onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))}
+                        onKeyDown={(e) => { if (e.key === "Enter") save(a.id); if (e.key === "Escape") setEditing(null); }} />
+                      <button type="button" className="btn-gold !py-2 px-4 text-sm" disabled={saving} onClick={() => save(a.id)}>{saving ? "Saving…" : "Save"}</button>
+                      <button type="button" className="text-sm underline" onClick={() => setEditing(null)}>Cancel</button>
+                    </div>
+                    <span className="mt-1 block text-xs text-muted">Only you see this. It doesn&apos;t change their profile or the branding on their videos.</span>
+                    {saveErr && <span className="mt-1 block text-xs text-danger">{saveErr}</span>}
+                  </td>
+                ) : (
+                  <>
+                    <td className="px-4 py-3">
+                      <span className="block font-semibold">
+                        {a.label_name || a.name || "No name yet"}
+                        <button type="button" className="ml-2 text-xs font-normal text-muted underline" onClick={() => startEdit(a)}>Edit</button>
+                      </span>
+                      {a.label_name && a.name && a.name !== a.label_name && <span className="block text-xs text-muted">Profile: {a.name}</span>}
+                      <span className="block text-xs text-muted">
+                        {a.email}{a.provider === "google" ? " · Google" : ""}{a.account_type === "photographer" ? " · photographer" : ""}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="block">{a.label_company || a.company || "—"}</span>
+                      {a.label_company && a.company && a.company !== a.label_company && <span className="block text-xs text-muted">Profile: {a.company}</span>}
+                      {a.phone && <span className="block text-xs text-muted">{a.phone}</span>}
+                    </td>
+                  </>
+                )}
                 <td className="px-4 py-3 text-xs">{day(a.created_at)}</td>
                 <td className="px-4 py-3 text-xs text-muted">{day(a.last_sign_in_at)}</td>
                 <td className="px-4 py-3 text-xs">{a.listings ? `${a.listings} · ${a.finished} finished` : <span className="text-muted">None yet</span>}</td>
