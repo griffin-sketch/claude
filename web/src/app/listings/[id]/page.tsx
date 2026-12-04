@@ -360,7 +360,7 @@ function Editor({ id, user }: { id: string; user: User }) {
     if (shots.length > MAX_PHOTOS) m.push(`no more than ${MAX_PHOTOS} photos (remove ${shots.length - MAX_PHOTOS})`);
     if (!listing.formats.length) m.push("a video format");
     return m;
-  }, [listing, shots.length]);
+  }, [listing, shots.length, MAX_PHOTOS]);
 
   if (error && !listing) return <p className="text-sm text-danger">{error}</p>;
   if (!listing) return <p className="text-sm text-ink-soft">Loading…</p>;
