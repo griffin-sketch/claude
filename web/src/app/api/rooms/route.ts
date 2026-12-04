@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     if (!apiKey) throw new HttpError(503, "Room names aren't set up yet.");
     const msg = await new Anthropic({ apiKey }).messages.create({
       model: MODEL,
-      max_tokens: 3000,
+      max_tokens: Math.min(16000, 1000 + shots.length * 200),   // ~100 tokens a photo; room to spare for big listings
       system:
         "You write the on-screen text for a real estate listing walkthrough video. Each photo gets a room name and a short detail line. " +
         `Style: ${STYLES[style]} ` +
@@ -74,14 +74,12 @@ export async function POST(request: Request) {
       messages: [{ role: "user", content }],
     });
     const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    const json = text.slice(text.indexOf("["), text.lastIndexOf("]") + 1);
-    let rows: { photo?: number; room?: string; name?: string; detail?: string }[] = [];
-    try {
-      rows = JSON.parse(json);
-    } catch {
+    const rows = parseRows(text);
+    if (!rows.length) {
       console.error("rooms: bad reply", msg.stop_reason, text.slice(0, 500));
       throw new HttpError(502, "Couldn't name the rooms. Try again.");
     }
+    if (msg.stop_reason === "max_tokens") console.warn("rooms: reply cut off, kept", rows.length, "of", shots.length);
 
     const out: { id: string; label: string; sub: string }[] = [];
     for (const r of rows) {
@@ -101,6 +99,23 @@ export async function POST(request: Request) {
   } catch (e) {
     return fail(e);
   }
+}
+
+type Reply = { photo?: number; room?: string; name?: string; detail?: string };
+
+/** The JSON list from the reply. If the reply was cut off mid-list, keep every entry that came through whole. */
+function parseRows(text: string): Reply[] {
+  const start = text.indexOf("[");
+  if (start < 0) return [];
+  try {
+    const all = JSON.parse(text.slice(start, text.lastIndexOf("]") + 1));
+    if (Array.isArray(all)) return all;
+  } catch { /* cut off: fall through and pick out the complete objects */ }
+  const out: Reply[] = [];
+  for (const m of text.slice(start).matchAll(/\{[^{}]*\}/g)) {
+    try { out.push(JSON.parse(m[0])); } catch { /* skip a half-written entry */ }
+  }
+  return out;
 }
 
 function clean(s: string, max: number) {
