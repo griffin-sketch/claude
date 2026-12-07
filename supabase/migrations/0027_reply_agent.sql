@@ -23,6 +23,10 @@ create table if not exists public.agent_leads (
   updated_at      timestamptz not null default now(),
   unique (location_id, contact_id)
 );
+-- (for a database that ran an earlier draft of this file without 'needs_photos')
+alter table public.agent_leads drop constraint if exists agent_leads_state_check;
+alter table public.agent_leads add constraint agent_leads_state_check check (state in
+  ('new', 'asked_link', 'queued', 'needs_photos', 'making', 'ready', 'sent', 'needs_you', 'declined', 'stopped'));
 create index if not exists agent_leads_state_idx on public.agent_leads (state, updated_at desc);
 
 create table if not exists public.agent_log (
