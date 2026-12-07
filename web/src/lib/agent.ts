@@ -135,7 +135,18 @@ export async function onReply(locationId: string, contactId: string) {
   if (read.address && (!lead.address || streetNo(read.address) !== streetNo(lead.address))) {   // a different listing, not the same one reworded
     await patch(lead, { address: read.address, city_line: read.city_line ?? "" });
   }
+  if (link && isHomePage(link)) {
+    await patch(lead, { link });
+    await needsYou(lead, `sent their website (${link}), not one listing's page. Pick the listing and paste its link here.`, text);
+    return "sent a homepage";
+  }
   if (link) return gotLink(lead, link);
+
+  // already asked for the link once: don't ask again, hand it over ("you pick one", "did!", a question…)
+  if (lead.state === "asked_link" && read.intent !== "no" && read.intent !== "stop") {
+    await needsYou(lead, read.intent === "yes" ? "said yes again but didn't send a link (maybe asking you to pick a listing)" : read.why || "replied without a link", text);
+    return "handed to owner";
+  }
 
   switch (read.intent) {
     case "yes":
@@ -156,10 +167,16 @@ export async function onReply(locationId: string, contactId: string) {
 }
 
 function findLink(text: string) {
-  const m = text.match(/https?:\/\/[^\s<>"']+|(?:www\.)[^\s<>"']+/i);
+  // full links, www. links, and bare ones like "tylerelisemoore.com/listing/123" (but not an email address)
+  const m = text.match(/https?:\/\/[^\s<>"']+|(?<![@\w.-])(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|us|realty|realtor|homes|house|properties|estate|io|co|me|info|biz)(?:\/[^\s<>"']*)?/i);
   if (!m) return null;
   const raw = m[0].replace(/[).,!?]+$/, "");
   return raw.startsWith("http") ? raw : `https://${raw}`;
+}
+
+/** A site's front page ("tylerelisemoore.com") rather than one listing: its photos aren't this home's. */
+function isHomePage(link: string) {
+  try { const u = new URL(link); return (u.pathname === "/" || u.pathname === "") && !u.search; } catch { return false; }
 }
 
 type Read = { intent: "yes" | "no" | "stop" | "question" | "other"; address?: string | null; city_line?: string | null; why?: string };
