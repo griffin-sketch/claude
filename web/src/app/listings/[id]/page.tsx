@@ -1072,8 +1072,9 @@ function Editor({ id, user }: { id: string; user: User }) {
               </fieldset>
               <div>
                 <label htmlFor="hook" className="label">First words of your short teaser video</label>
-                <select id="hook" className="input" disabled={!labelsEditable} value={listing.hook ?? "inside"}
-                  onChange={(e) => saveListing({ hook: e.target.value })}>
+                <select id="hook" className="input" disabled={!labelsEditable} value={listing.hook ?? "auto"}
+                  onChange={(e) => saveListing({ hook: e.target.value === "auto" ? null : e.target.value })}>
+                  <option value="auto">Automatic: lead with the price or size (works best)</option>
                   {HOOKS.map((h) => (
                     <option key={h.id} value={h.id}>
                       {h.text
@@ -1299,6 +1300,7 @@ function Editor({ id, user }: { id: string; user: User }) {
                 name: `${(listing.address || "listing").replace(/[^a-z0-9]+/gi, "-")}-${r.kind ?? "tour"}.mp4`,
               }))}
             />
+            <PostCaption listing={listing} />
             <ShareLink listing={listing} onSave={saveListing} />
             {renders.some((r) => r.kind === "mls") && listing.mls_token && <MlsLink token={listing.mls_token} />}
             <button onClick={() => setStatus("review")} className="btn-ghost" disabled={busy}>
@@ -1512,6 +1514,55 @@ function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<
         </button>
       )}
       {url && <span className="max-w-full truncate text-xs text-muted">{url}</span>}
+    </div>
+  );
+}
+
+/** A ready-to-post caption: a number hook up front (what makes listing videos get shared), the details, and a
+ *  comment-keyword call to action. Built from the listing itself, no emojis (they read as AI-written). */
+function captionFor(l: Listing, keyword: string) {
+  const num = (v: number | null) => (v == null ? "" : String(Number.isInteger(v) ? v : Math.round(v * 10) / 10));
+  const city = (l.city_line || "").split(",")[0].trim();
+  const priceRaw = (l.price || "").replace(/[^0-9.]/g, "");
+  const price = priceRaw ? `$${Number(priceRaw).toLocaleString("en-US", { maximumFractionDigits: 0 })}` : (l.price || "").trim();
+  const facts = [l.beds != null && `${num(l.beds)} bed`, l.baths != null && `${num(l.baths)} bath`,
+    l.sqft != null && `${Number(l.sqft).toLocaleString("en-US")} sq ft`].filter(Boolean).join(" · ");
+  const hook = price && city ? `What ${price} gets you in ${city}.`
+    : price ? `Just listed at ${price}.`
+    : facts && city ? `${facts} in ${city}, just listed.`
+    : "Just listed. Wait till you see inside.";
+  const tag = city.toLowerCase().replace(/[^a-z]/g, "");
+  return [
+    hook,
+    [l.address, facts, price].filter(Boolean).join(" · "),
+    l.headline?.trim() || "",
+    `Comment "${keyword}" and I'll send you the full details and walkthrough.`,
+    ["#justlisted", "#realestate", "#hometour", "#newlisting", tag && `#${tag}realestate`, tag && `#${tag}homes`].filter(Boolean).join(" "),
+  ].filter(Boolean).join("\n\n");
+}
+
+function PostCaption({ listing }: { listing: Listing }) {
+  const [keyword, setKeyword] = useState("TOUR");
+  const [text, setText] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const value = text ?? captionFor(listing, keyword || "TOUR");
+  return (
+    <div className="card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">Caption for your post</p>
+        <label className="flex items-center gap-2 text-xs text-muted">
+          Comment keyword
+          <input className="input !w-28 !py-1 text-xs uppercase" value={keyword} maxLength={16}
+            onChange={(e) => { setKeyword(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); setText(null); }} />
+        </label>
+      </div>
+      <textarea className="input mt-2 min-h-40 text-sm" value={value} onChange={(e) => setText(e.target.value)} />
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button type="button" className="btn-ghost !py-2 text-sm" onClick={async () => {
+          try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* select and copy by hand */ }
+        }}>{copied ? "Caption copied" : "Copy caption"}</button>
+        <span className="text-xs text-muted">Tip: post the vertical Reels to Instagram and TikTok, and add a trending sound in the app.</span>
+      </div>
     </div>
   );
 }

@@ -31,10 +31,13 @@ HOOKS = {
 }
 
 def hook_text(hid, job):
-    t = HOOKS.get(hid or "", HOOKS["inside"])
     st = job.get("stats") or {}
     city = (job.get("city_line") or "").split(",")[0].strip()
     vals = {"beds": st.get("beds"), "city": city, "price": fmt_price(st.get("price"))}
+    if not hid or hid not in HOOKS:
+        # Automatic: number hooks get the most views on listing videos, so lead with the price, else the size
+        hid = "under" if vals["price"] and city else ("tour" if vals["beds"] and city else "inside")
+    t = HOOKS[hid]
     if any(f"{{{k}}}" in t and not v for k, v in vals.items()):
         return HOOKS["inside"]                      # missing detail: fall back to a hook that always works
     return t.format(**{k: (int(v) if isinstance(v, float) and v == int(v) else v) for k, v in vals.items()})
@@ -49,6 +52,23 @@ def fmt_price(p):
         return f"${n:,.0f}"
     except ValueError:
         return s if s.startswith("$") else s
+
+
+def stat_line(st):
+    """'4 bed · 3 bath · 2,400 sq ft' from whatever the realtor entered."""
+    def n(v):
+        try:
+            f = float(v); return str(int(f)) if f == int(f) else f"{f:g}"
+        except (TypeError, ValueError):
+            return ""
+    parts = []
+    if n(st.get("beds")): parts.append(f"{n(st.get('beds'))} bed")
+    if n(st.get("baths")): parts.append(f"{n(st.get('baths'))} bath")
+    try:
+        if st.get("sqft"): parts.append(f"{int(float(st['sqft'])):,} sq ft")
+    except (TypeError, ValueError):
+        pass
+    return " · ".join(parts)
 
 
 def pick(shots, n):
@@ -204,7 +224,9 @@ def build_pack(job, listing):
     # 3. Just Listed: in the realtor's own text style, normal speed with soft dissolves. Front, living, kitchen, suite, outdoors.
     pack.append({"kind": "just_listed", "fmt": "9:16", "job": variant("just_listed", 2,
         shots=cut(chosen("just_listed", by_roles(shots, ["living", "kitchen", "bed", "outdoor"], 5)), 2.4, speed=1.0),
-        kicker="Just listed", headline=job.get("headline", ""),
+        # open on the numbers people stop for: "Just listed · $485,000" over "4 bed · 3 bath · 2,400 sq ft"
+        kicker=f"Just listed · {price}" if price else "Just listed",
+        headline=job.get("headline", "") or stat_line(job.get("stats") or {}),
     )})
 
     # 4. Guess the price: quick cuts that speed up, interiors first, the front of the home last, then the price.
