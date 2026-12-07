@@ -405,6 +405,9 @@ def step_to_review():
         if states == {"failed"}:
             db_patch("listings", {"id": l["id"]}, {"status": "failed", "error": "No clips could be made. Try different photos."})
             notify.failed(user_email(l["user_id"]), l, "none of the photos could be turned into clips. Try different photos")
+        elif l.get("auto_render"):   # made by the reply agent: no clip review, straight to the final videos
+            db_patch("listings", {"id": l["id"]}, {"status": "rendering"})
+            log(f"listing {l['id'][:8]} -> rendering (agent)")
         else:
             db_patch("listings", {"id": l["id"]}, {"status": "review"})
             log(f"listing {l['id'][:8]} -> review")
@@ -643,13 +646,36 @@ def _ai_edit(ed):
             db_patch("ai_edits", {"id": ed["id"]}, {"status": "failed", "error": str(e)[:300]})
 
 
+AGENT_TICK_URL = os.environ.get("AGENT_TICK_URL", "https://www.gettourvo.com/api/agent/tick")
+_last_tick = 0.0
+
+
+def step_agent():
+    """Every minute, while the reply agent has packs waiting or being made, let the site move them along."""
+    global _last_tick
+    if time.time() - _last_tick < 60:
+        return
+    _last_tick = time.time()
+    try:
+        busy = db_get("agent_leads", state="in.(queued,making)", select="id", limit="1")
+    except Exception:
+        return   # agent tables not set up
+    if not busy:
+        return
+    import hashlib, hmac
+    sig = hmac.new(KEY.encode(), b"tourvo-agent-tick", hashlib.sha256).hexdigest()
+    r = requests.post(AGENT_TICK_URL, headers={"x-agent-key": sig}, timeout=280)
+    if r.status_code != 200:
+        log(f"agent tick: {r.status_code} {r.text[:200]}")
+
+
 def main():
     missing = [n for n, v in (("SUPABASE_URL", SB), ("SUPABASE_SERVICE_ROLE_KEY", KEY), ("FAL_KEY", FAL)) if not v]
     if missing:
         sys.exit("Missing environment variables: " + ", ".join(missing))
     log(f"worker up · model {MODEL} · polling every {POLL}s")
     while True:
-        for step in (step_queued, step_redo, step_vredo, step_poll, step_to_review, step_stagings, step_ai_edits, step_render):
+        for step in (step_queued, step_redo, step_vredo, step_poll, step_to_review, step_stagings, step_ai_edits, step_render, step_agent):
             try:
                 step()
             except Exception as e:
