@@ -32,7 +32,18 @@ ROOMS = {
 KEEP = ("Keep the exact same camera position, lens, framing and perspective. Do not change the walls, paint, floors, ceiling, "
         "windows, doors, trim, built-ins, light fixtures, outlets or the view outside. ")
 
+SUNSET = ("Turn this daytime real estate photo into a twilight (dusk) photo taken about 20 minutes after sunset. "
+          "Replace the sky with a clear dusk sky that fades from deep blue overhead to warm orange and pink at the horizon. "
+          "Turn on the interior lights so the windows glow warm yellow, turn on the exterior porch, wall and landscape lights, "
+          "and give the whole scene soft, even evening light with gentle warm reflections. Keep the exact same camera position, "
+          "framing and perspective, and keep the house, roof, windows, doors, landscaping, driveway, pool and every object "
+          "exactly as they are: change only the sky and the lighting. If it is an interior photo, show dusk through the "
+          "windows and turn on the room's existing lights. Photorealistic professional real estate twilight photograph. "
+          "No people, no text, no watermarks.")
+
 def prompt(style="modern", room="auto"):
+    if style == "sunset":   # day to dusk, not furniture
+        return SUNSET
     name, furniture = ROOMS.get(room, ROOMS["auto"])
     look = STYLES.get(style, STYLES["modern"])
     return (f"Virtually stage this exact empty {name} in a {look}. Add {furniture}, realistically scaled and placed on the "

@@ -139,6 +139,9 @@ export const STAGE_STYLES = [
   { id: "industrial", name: "Industrial", blurb: "Leather, dark metal, reclaimed wood" },
   { id: "transitional", name: "Transitional", blurb: "Classic shapes, fresh neutral palette" },
 ] as const;
+/** Staged photos only (not the video staging effect): turn a daytime photo into a twilight shot. */
+export const SUNSET_STYLE = { id: "sunset", name: "Sunset (day to dusk)", blurb: "Twilight sky, lights glowing on. For exteriors" } as const;
+export const PHOTO_STYLES = [...STAGE_STYLES, SUNSET_STYLE] as const;
 export const STAGE_ROOMS = [
   { id: "auto", name: "Detect the room" },
   { id: "living", name: "Living room" },

@@ -7,7 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { BeforeAfter } from "@/components/Showcase";
 import { api } from "@/lib/api";
 import { fileExt, signedUrl, supabase } from "@/lib/supabase";
-import { STAGE_ROOMS, STAGE_STYLES, STAGING_PRICE } from "@/lib/config";
+import { PHOTO_STYLES, STAGE_ROOMS, STAGING_PRICE } from "@/lib/config";
 import type { Listing, Shot, Staging } from "@/lib/types";
 
 const BUSY = new Set(["queued", "processing"]);
@@ -176,7 +176,7 @@ function StagingStudio({ user }: { user: User }) {
       <section className="card p-6">
         <h2 className="font-display text-2xl">1. Pick a style</h2>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {STAGE_STYLES.map((s) => (
+          {PHOTO_STYLES.map((s) => (
             <button key={s.id} type="button" onClick={() => setStyle(s.id)}
               className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
                 style === s.id ? "border-gold bg-gold-soft" : "border-line hover:border-ink-soft"}`}>
@@ -185,16 +185,16 @@ function StagingStudio({ user }: { user: User }) {
             </button>
           ))}
         </div>
-        <div className="mt-5 max-w-xs">
+        {style !== "sunset" && <div className="mt-5 max-w-xs">
           <label htmlFor="room" className="label">Room</label>
           <select id="room" className="input" value={room} onChange={(e) => setRoom(e.target.value)}>
             {STAGE_ROOMS.map((r) => (
               <option key={r.id} value={r.id}>{r.name}</option>
             ))}
           </select>
-        </div>
+        </div>}
 
-        <h2 className="mt-8 font-display text-2xl">2. Add photos of empty rooms</h2>
+        <h2 className="mt-8 font-display text-2xl">{style === "sunset" ? "2. Add daytime photos of the home" : "2. Add photos of empty rooms"}</h2>
         <label
           onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
           onDragLeave={() => setDropping(false)}
@@ -205,7 +205,8 @@ function StagingStudio({ user }: { user: User }) {
           <span className="text-3xl" aria-hidden>⇪</span>
           <span className="mt-2 font-semibold">{uploading ? `Uploading ${uploading}…` : "Drop photos here or tap to choose"}</span>
           <span className="mt-1 text-xs text-muted">
-            Each one is staged as {STAGE_STYLES.find((s) => s.id === style)?.name} · {STAGE_ROOMS.find((r) => r.id === room)?.name}
+            {style === "sunset" ? "Each one becomes a twilight shot with the lights on"
+              : <>Each one is staged as {PHOTO_STYLES.find((s) => s.id === style)?.name} · {STAGE_ROOMS.find((r) => r.id === room)?.name}</>}
           </span>
           <input type="file" accept="image/*,.heic,.heif" multiple className="hidden" disabled={!!uploading}
             onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
@@ -268,7 +269,7 @@ function StagingStudio({ user }: { user: User }) {
               return (
                 <li key={r.id} className="card overflow-hidden p-3">
                   {r.status === "ready" && before && after ? (
-                    <BeforeAfter before={before} after={after} beforeLabel="Before" afterLabel="Staged" alt="Room" />
+                    <BeforeAfter before={before} after={after} beforeLabel="Before" afterLabel={r.style === "sunset" ? "Sunset" : "Staged"} alt="Room" />
                   ) : (
                     <div className="relative aspect-video overflow-hidden rounded-[14px] bg-line">
                       {before && <img src={before} alt="" className="h-full w-full object-cover opacity-70" />}
@@ -282,12 +283,14 @@ function StagingStudio({ user }: { user: User }) {
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <select aria-label="Style" className="input w-auto py-1.5 text-sm" value={r.style} disabled={r.paid || BUSY.has(r.status)}
                       onChange={(e) => restage(r, { style: e.target.value })}>
-                      {STAGE_STYLES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                      {PHOTO_STYLES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </select>
-                    <select aria-label="Room" className="input w-auto py-1.5 text-sm" value={r.room} disabled={r.paid || BUSY.has(r.status)}
-                      onChange={(e) => restage(r, { room: e.target.value })}>
-                      {STAGE_ROOMS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                    </select>
+                    {r.style !== "sunset" && (
+                      <select aria-label="Room" className="input w-auto py-1.5 text-sm" value={r.room} disabled={r.paid || BUSY.has(r.status)}
+                        onChange={(e) => restage(r, { room: e.target.value })}>
+                        {STAGE_ROOMS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                      </select>
+                    )}
                     <span className="flex-1" />
                     {!r.paid && !BUSY.has(r.status) && (
                       <button type="button" className="btn-ghost py-1.5" onClick={() => restage(r)}>Try another version</button>
