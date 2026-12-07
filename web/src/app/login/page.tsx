@@ -9,19 +9,37 @@ import { Logo } from "@/components/Logo";
 // Turn on once Google sign-in is set up in Supabase: Vercel variable NEXT_PUBLIC_GOOGLE_AUTH=1
 const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
 
-// Common misspellings of big email providers (catches sign-ups like "...@iutlook.com" that can never get the code)
-const DOMAIN_FIXES: Record<string, string> = {
-  "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gmaill.com": "gmail.com", "gamil.com": "gmail.com", "gmail.co": "gmail.com",
-  "gmail.con": "gmail.com", "gnail.com": "gmail.com", "gmai.com": "gmail.com",
-  "iutlook.com": "outlook.com", "outlok.com": "outlook.com", "outllook.com": "outlook.com", "outlook.con": "outlook.com", "otulook.com": "outlook.com",
-  "yaho.com": "yahoo.com", "yahooo.com": "yahoo.com", "yahoo.con": "yahoo.com", "yhoo.com": "yahoo.com",
-  "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com",
-  "icloud.con": "icloud.com", "iclod.com": "icloud.com",
-};
+// Email providers realtors use most. A domain one or two letters off one of these is almost always a typo
+// (catches sign-ups like "...@iutlook.com" or "...@gmail.con" that can never get the code).
+const DOMAINS = [
+  "gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "aol.com", "live.com", "msn.com", "me.com",
+  "comcast.net", "att.net", "sbcglobal.net", "bellsouth.net", "verizon.net", "cox.net", "charter.net", "kw.com",
+  "exprealty.com", "compass.com", "remax.net", "coldwellbanker.com", "c21.com", "bhhs.com", "realtor.com",
+  "mail.com", "duck.com", "ymail.com", "proton.me", "protonmail.com", "rocketmail.com", "gmx.com",   // real ones, never "fixed"
+];
+
+function distance(a: string, b: string) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);   // swapped letters
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/** "jane@gmial.con" -> "jane@gmail.com"; null when the email looks fine. */
 function fixDomain(email: string): string | null {
-  const m = email.trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/);
-  const fixed = m && DOMAIN_FIXES[m[2]];
-  return fixed ? `${m[1]}@${fixed}` : null;
+  const m = email.trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+\.[^@\s]+)$/);
+  if (!m) return null;
+  let domain = m[2].replace(/\.(con|cmo|ocm|vom|comm|co\.)$/, ".com").replace(/\.(nett|ner|nte)$/, ".net");
+  if (!DOMAINS.includes(domain)) {
+    const best = DOMAINS.map((d) => ({ d, n: distance(domain, d) })).sort((a, b) => a.n - b.n)[0];
+    if (best && best.n > 0 && best.n <= (best.d.length > 8 ? 2 : 1)) domain = best.d;
+  }
+  return domain !== m[2] ? `${m[1]}@${domain}` : null;
 }
 
 function LoginForm() {
@@ -31,7 +49,7 @@ function LoginForm() {
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [state, setState] = useState<"idle" | "sending" | "new" | "sent" | "error">("idle");
   const [message, setMessage] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -68,16 +86,35 @@ function LoginForm() {
     else router.replace(safeNext);
   }
 
+  // Sign in only: an email with no account doesn't make one yet. A returning realtor who mistyped her email
+  // lands on "no account for this email" instead of quietly getting a second, empty account.
   async function send(e: React.FormEvent) {
     e.preventDefault();
     setState("sending");
-    const redirect = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+    setMessage("");
     // the email's link may not carry ?next (it depends on the email template), so remember it here too
     try { localStorage.setItem("tourvo_next", safeNext); } catch { /* fine */ }
     const { error } = await supabase().auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: redirect },
+      options: { emailRedirectTo: redirectTo(), shouldCreateUser: false },
     });
+    if (error && (["otp_disabled", "signup_disabled", "user_not_found"].includes(error.code ?? "") || /signups? not allowed|not found/i.test(error.message))) {
+      setState("new");
+    } else afterSend(error);
+  }
+
+  /** She checked the spelling and it's right: make the account and send the code. */
+  async function create() {
+    setState("sending");
+    const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo() } });
+    afterSend(error);
+  }
+
+  function redirectTo() {
+    return `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  }
+
+  function afterSend(error: { message: string } | null) {
     if (error) {
       setState("error");
       setMessage(/rate limit|security purposes/i.test(error.message)
@@ -99,7 +136,7 @@ function LoginForm() {
     setMessage("");
     const { error } = await supabase().auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+      options: { emailRedirectTo: redirectTo() },
     });
     if (error) setMessage(error.message);
     else { setMessage("Sent a new code. Use the newest email."); startCooldown(); }
@@ -117,10 +154,10 @@ function LoginForm() {
         <>
           <p className="eyebrow">Welcome</p>
           <h1 className="mt-3 font-display text-5xl leading-none">Sign in</h1>
-          <p className="mt-3 text-sm text-ink-soft">No password needed. New here? This creates your free account.</p>
+          <p className="mt-3 text-sm text-ink-soft">No password needed. New here? You can make your free account next.</p>
         </>
       )}
-      {state !== "sent" && GOOGLE_ON && (
+      {state !== "sent" && state !== "new" && GOOGLE_ON && (
         <>
           <button type="button" onClick={google} disabled={googleBusy} className="btn-ghost mt-8 min-h-14 w-full border-2 border-ink text-base font-semibold">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -138,7 +175,33 @@ function LoginForm() {
           </div>
         </>
       )}
-      {state === "sent" ? (
+      {state === "new" ? (
+        <div className="mt-6 space-y-4">
+          <div className="rounded-2xl bg-gold-soft p-4 text-sm leading-relaxed">
+            <p>There&apos;s no Tourvo account for</p>
+            <p className="mt-1 break-all text-lg font-semibold">{email.trim()}</p>
+            <p className="mt-3 text-ink-soft">
+              Check the spelling. If you&apos;ve signed in before, you may have used a different email, like your work or personal one.
+            </p>
+            {suggestion && (
+              <p className="mt-3">
+                Did you mean{" "}
+                <button type="button" className="font-semibold underline underline-offset-2"
+                  onClick={() => { setEmail(suggestion); setState("idle"); }}>
+                  {suggestion}
+                </button>
+                ?
+              </p>
+            )}
+          </div>
+          <button type="button" className="btn-ghost w-full border-2 border-ink font-semibold" onClick={() => { setState("idle"); setMessage(""); }}>
+            Fix my email
+          </button>
+          <button type="button" className="btn-primary w-full" onClick={create}>
+            It&apos;s right, I&apos;m new. Create my account
+          </button>
+        </div>
+      ) : state === "sent" ? (
         <form onSubmit={verify} className="mt-6 space-y-4">
           <div className="rounded-2xl bg-gold-soft p-4 text-sm leading-relaxed">
             <p>We emailed a 6-digit code to <strong>{email}</strong>. Type it below to finish. It works for 10 minutes.</p>
