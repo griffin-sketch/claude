@@ -65,17 +65,17 @@ EXT_BASE = ("Cinematic real estate exterior video of the outside of this home, p
             "same distance or farther from the house, and never approaches the front door, never goes through a door, "
             "window or wall, and never shows any interior. The house, roofline, windows, doors, driveway, landscaping, "
             "pool and sky stay exactly as in the photo. No new buildings, no rooms, no people, no cars, no text.")
-EXT_MOVES = {
-    "rise":        "Drone shot: the camera rises slowly and smoothly in front of the house while tilting down slightly, keeping the entire home in frame.",
-    "push":        "The camera drifts slowly forward a short distance across the yard, staying well outside and keeping the whole house in frame.",
-    "pull":        "The camera pulls slowly back and away from the house, revealing more of the yard, street and sky.",
-    "orbit_left":  "The camera arcs slowly to the left around the outside of the house, keeping the house centered in frame, strong parallax.",
-    "orbit_right": "The camera arcs slowly to the right around the outside of the house, keeping the house centered in frame, strong parallax.",
-    "glide":       "The camera tracks slowly sideways from left to right along the outside of the house, with parallax in the landscaping.",
-    "pan_right":   "The camera tracks slowly sideways from left to right along the outside of the house, with parallax in the landscaping.",
-    "pan_left":    "The camera tracks slowly sideways from right to left along the outside of the house, with parallax in the landscaping.",
-    "descend":     "Drone shot: the camera lowers slowly from a high angle while staying the same distance from the house, keeping the whole home in frame.",
-    "tilt_up":     "The camera tilts slowly upward from the lawn to reveal the full house and the sky, staying in place outside.",
+EXT_MOVES = {   # clearly visible motion: timid wording ("slowly", "a short distance") came back as near-still clips
+    "rise":        "Drone shot: the camera rises steadily in front of the house while tilting down, a clearly visible continuous climb that keeps the entire home in frame.",
+    "push":        "The camera glides steadily forward across the yard toward the house, clearly visible motion with strong parallax, staying well outside and keeping the whole house in frame.",
+    "pull":        "The camera pulls steadily back and away from the house, clearly visible motion, revealing more of the yard, street and sky.",
+    "orbit_left":  "The camera arcs steadily to the left around the outside of the house, clearly visible motion, keeping the house centered, strong parallax.",
+    "orbit_right": "The camera arcs steadily to the right around the outside of the house, clearly visible motion, keeping the house centered, strong parallax.",
+    "glide":       "The camera tracks steadily sideways from left to right along the outside of the house, clearly visible motion with strong parallax in the landscaping.",
+    "pan_right":   "The camera tracks steadily sideways from left to right across the scene, clearly visible motion with strong parallax in the foreground.",
+    "pan_left":    "The camera tracks steadily sideways from right to left across the scene, clearly visible motion with strong parallax in the foreground.",
+    "descend":     "Drone shot: the camera lowers steadily from a high angle while staying the same distance from the house, clearly visible motion, keeping the whole home in frame.",
+    "tilt_up":     "The camera tilts steadily upward from the lawn to reveal the full house and the sky, clearly visible motion, staying outside.",
 }
 EXT_NEGATIVE = ("camera entering the house, going through the door, flying through a window, interior room, indoor space, "
                 "hallway, new rooms, new buildings, extra houses, ")

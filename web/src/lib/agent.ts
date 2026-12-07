@@ -27,6 +27,7 @@ import { MIN_PHOTOS, OWNER_MAX_PHOTOS } from "@/lib/config";
  *   AGENT_DAILY_PACKS     most packs a day (default 5); the rest wait for tomorrow
  *   AGENT_TEMPLATE        look for the packs (template number, default 2 · Editorial)
  *   AGENT_MAX_PHOTOS      photos per pack (default 15)
+ *   AGENT_MUSIC           music track for the packs (default "cinematic"; see render/engine/music)
  *   AGENT_AUTO_DELIVER=1  text the finished pack without waiting for approval
  */
 
@@ -270,6 +271,7 @@ async function makePack(lead: Lead) {
     user_id: userId, address: lead.address, city_line: lead.city_line, template: Number(process.env.AGENT_TEMPLATE || 2),
     outro: "client", client_name: lead.name, client_phone: prettyPhone(lead.phone), client_brokerage: lead.company,
     post_to: ["mls", "social", "youtube", "website", "email"], auto_render: true,
+    music: process.env.AGENT_MUSIC || "cinematic",   // a pack without music feels unfinished
   }).select("id").single();
   if (error || !l) throw new Error(error?.message ?? "couldn't create the listing");
   await patch(lead, { listing_id: l.id });
