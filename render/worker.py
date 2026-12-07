@@ -675,11 +675,33 @@ def step_agent():
         log(f"agent tick: {r.status_code} {r.text[:200]}")
 
 
+def one_time_fixes():
+    """2026-12-07: Griffin's change requests on three reply-agent packs (add music, remake three clips).
+    Each applies once: only to a finished pack that still has no music. Safe to delete after it has run."""
+    fixes = [
+        ("5190 Latrobe Dr", "luxe", {3: ("custom:z=3", None)}),                       # kitchen clip opened a door to a made-up room
+        ("4022 Kelcey Ct", "golden", {}),
+        ("4263 Chittingham Dr", "coastline", {12: ("pan_right", "static: no motion"),  # lanai and pool clips barely moved
+                                              13: ("orbit_left", "static: no motion")}),
+    ]
+    for address, track, redo in fixes:
+        for l in db_get("listings", address=f"eq.{address}", auto_render="eq.true", status="eq.done", music="eq.none"):
+            for pos, (move, err) in redo.items():
+                db_patch("shots", {"listing_id": l["id"], "position": pos}, {"clip_status": "redo", "move": move, "error": err})
+            db_patch("listings", {"id": l["id"]}, {"music": track, "status": "generating" if redo else "rendering", "error": None})
+            db_patch("agent_leads", {"listing_id": l["id"]}, {"state": "making", "draft": None})
+            log(f"fix: {address} -> music {track}, remaking clips {sorted(redo) or 'none'}")
+
+
 def main():
     missing = [n for n, v in (("SUPABASE_URL", SB), ("SUPABASE_SERVICE_ROLE_KEY", KEY), ("FAL_KEY", FAL)) if not v]
     if missing:
         sys.exit("Missing environment variables: " + ", ".join(missing))
     log(f"worker up · model {MODEL} · polling every {POLL}s")
+    try:
+        one_time_fixes()
+    except Exception as e:
+        log(f"one_time_fixes error: {e}")
     while True:
         for step in (step_queued, step_redo, step_vredo, step_poll, step_to_review, step_stagings, step_ai_edits, step_render, step_agent):
             try:
