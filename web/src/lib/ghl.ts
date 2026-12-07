@@ -40,7 +40,7 @@ async function call<T>(locationId: string, path: string, init: RequestInit & { v
 
 export type Contact = {
   id: string; firstName?: string; lastName?: string; name?: string; phone?: string; companyName?: string;
-  address1?: string; city?: string; state?: string; postalCode?: string; dnd?: boolean;
+  address1?: string; city?: string; state?: string; postalCode?: string; dnd?: boolean; tags?: string[];
 };
 
 export async function getContact(locationId: string, contactId: string) {

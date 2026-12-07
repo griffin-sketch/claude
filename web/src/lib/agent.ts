@@ -84,11 +84,13 @@ export async function onReply(locationId: string, contactId: string) {
 
   let { data: lead } = await db.from("agent_leads").select("*").eq("location_id", locationId).eq("contact_id", contactId).maybeSingle<Lead>();
   if (!lead) {
-    // only threads that are still just the automated outreach: once the owner has typed in a thread, it's his
-    if (thread.some((m) => m.direction === "outbound" && m.userId)) return "owner's thread";
-    if (!thread.some((m) => m.direction === "outbound")) return "no outreach";
     const c = await getContact(locationId, contactId);
     if (c.dnd) return "do not disturb";
+    // only threads that are still just the automated outreach: once the owner has typed in a thread, it's his
+    // (a contact tagged "agent-test" skips this, so the owner can try the agent on his own phone)
+    const testing = (c.tags ?? []).some((t) => t.toLowerCase() === "agent-test");
+    if (!testing && thread.some((m) => m.direction === "outbound" && m.userId)) return "owner's thread";
+    if (!thread.some((m) => m.direction === "outbound")) return "no outreach";
     const name = c.name || [c.firstName, c.lastName].filter(Boolean).join(" ");
     const city = [c.city, [c.state, c.postalCode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
     const { data: created } = await db.from("agent_leads").insert({
