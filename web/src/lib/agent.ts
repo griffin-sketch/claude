@@ -11,7 +11,8 @@ import { MIN_PHOTOS, OWNER_MAX_PHOTOS } from "@/lib/config";
 /**
  * The reply agent. A realtor answers an outreach text ("Is 123 Main St a good listing for a free video pack?"):
  *   yes            → ask for the listing link
- *   a link         → pull the photos, make the pack in the owner's account with their branding
+ *   a link         → pull the photos, make the pack in the owner's account with their branding (a Zillow-type link:
+ *                    the owner brings the photos in with Send to Tourvo, then the pack starts by itself)
  *   pack finished  → draft the delivery text; the owner approves it on the admin page (or it sends itself
  *                    when AGENT_AUTO_DELIVER=1)
  *   no / STOP      → leave them alone
@@ -42,8 +43,6 @@ export const TEXT = {
   askLink:
     "Awesome! Send me the link to the listing (your website or the MLS listing works, or a Dropbox/Google Drive folder of the photos) and I'll get your video pack started.",
   gotLink: "Got it, thanks! I'm putting your video pack together now and will send it over as soon as it's ready.",
-  portal:
-    "Thanks! That site doesn't let me pull the photos. Could you send the listing from your own website or the MLS, or a Dropbox/Google Drive link to the photos?",
   deliver: (address: string, link: string) =>
     `Here's your video pack for ${address}, it opens right up with no sign-in: ${link} Let me know what you think!`,
 };
@@ -118,7 +117,7 @@ export async function onReply(locationId: string, contactId: string) {
     await patch(lead, { state: "stopped" });
     return "stopped";
   }
-  if (["queued", "making", "ready", "sent", "needs_you", "declined", "stopped"].includes(lead.state) || ownerTyped) {
+  if (["queued", "needs_photos", "making", "ready", "sent", "needs_you", "declined", "stopped"].includes(lead.state) || ownerTyped) {
     if (lead.state !== "stopped") await needsYou(lead, `replied while the lead was "${lead.state}"`, text);
     return "handed to owner";
   }
@@ -195,13 +194,6 @@ async function understand(thread: Message[], lead: Lead): Promise<Read> {
 }
 
 async function gotLink(lead: Lead, link: string) {
-  let host = "";
-  try { host = new URL(link).hostname; } catch { /* checked below */ }
-  if (host && isPortal(host)) {
-    await say(lead, TEXT.portal);
-    await patch(lead, { state: "asked_link", link });
-    return "asked for another link";
-  }
   await patch(lead, { link, state: "queued" });
   await say(lead, TEXT.gotLink);
   return (await startIfRoom(lead)) ? "making the pack" : "queued for tomorrow";
@@ -246,13 +238,14 @@ export async function startIfRoom(lead: Lead) {
   }
 }
 
+function isPortalLink(link: string) {
+  try { return isPortal(new URL(link).hostname); } catch { return false; }
+}
+
 async function makePack(lead: Lead) {
   if (!lead.link) throw new Error("no link");
   if (!lead.address) throw new Error("no listing address on the contact");
   const db = admin();
-  const photos = await photosFromLink(lead.link, Math.min(OWNER_MAX_PHOTOS, Number(process.env.AGENT_MAX_PHOTOS || 15)));
-  if (photos.length < MIN_PHOTOS) throw new ImportError(`only found ${photos.length} photos`);
-
   const userId = await ownerId();
   const { data: l, error } = await db.from("listings").insert({
     user_id: userId, address: lead.address, city_line: lead.city_line, template: Number(process.env.AGENT_TEMPLATE || 2),
@@ -262,6 +255,19 @@ async function makePack(lead: Lead) {
   if (error || !l) throw new Error(error?.message ?? "couldn't create the listing");
   await patch(lead, { listing_id: l.id });
 
+  // Zillow, realtor.com, Homes.com…: the server may not pull from them. The owner brings the photos in from his own
+  // browser with the Send to Tourvo button, into this listing; the import starts the pack (finishPack).
+  if (isPortalLink(lead.link)) {
+    await patch(lead, { state: "needs_photos", note: null });
+    await log(lead.id, "note", "Zillow-type link: waiting for you to bring the photos in with Send to Tourvo");
+    await alertOwner(`Tourvo agent: photos needed for ${lead.address}`,
+      `${lead.name || "A realtor"} sent a link the server can't pull from:\n${lead.link}\n\nOpen it, click Send to Tourvo, and import into "${lead.address}". The pack starts on its own once the photos are in.`,
+      `${SITE()}/admin?tab=agent`);
+    return;
+  }
+
+  const photos = await photosFromLink(lead.link, Math.min(OWNER_MAX_PHOTOS, Number(process.env.AGENT_MAX_PHOTOS || 15)));
+  if (photos.length < MIN_PHOTOS) throw new ImportError(`only found ${photos.length} photos`);
   for (let i = 0; i < photos.length; i += 4) {
     await Promise.all(photos.slice(i, i + 4).map(async (p, j) => {
       const position = i + j;   // keep the page's order: the front of the home comes first
@@ -274,12 +280,27 @@ async function makePack(lead: Lead) {
   const { data: shots } = await db.from("shots").select("id, position").eq("listing_id", l.id).order("position");
   if ((shots?.length ?? 0) < MIN_PHOTOS) throw new Error("couldn't save the photos");
   await Promise.all((shots ?? []).map((s, i) => (s.position === i ? null : db.from("shots").update({ position: i }).eq("id", s.id))));
+  await finishPack(l.id);
+}
 
-  try { await nameRooms(l.id); } catch (e) { await log(lead.id, "note", `room names failed: ${(e as Error).message}`); }
-  const { error: qe } = await db.from("listings").update({ paid: true, paid_via: "comp", status: "queued", error: null }).eq("id", l.id);
-  if (qe) throw new Error(qe.message);
+/**
+ * The photos are in: name the rooms and start the clips. Called after the agent pulls the photos itself, and by the
+ * import route when the owner brings them into an agent listing with Send to Tourvo. Does nothing for other listings.
+ */
+export async function finishPack(listingId: string) {
+  const db = admin();
+  const { data: l } = await db.from("listings").select("id, status, auto_render").eq("id", listingId).maybeSingle();
+  if (!l?.auto_render || l.status !== "draft") return false;
+  const { data: lead } = await db.from("agent_leads").select("*").eq("listing_id", listingId).maybeSingle<Lead>();
+  if (!lead) return false;
+  const { count } = await db.from("shots").select("id", { count: "exact", head: true }).eq("listing_id", listingId);
+  if ((count ?? 0) < MIN_PHOTOS) return false;
+  try { await nameRooms(listingId); } catch (e) { await log(lead.id, "note", `room names failed: ${(e as Error).message}`); }
+  const { error } = await db.from("listings").update({ paid: true, paid_via: "comp", status: "queued", error: null }).eq("id", listingId).eq("status", "draft");
+  if (error) throw new Error(error.message);
   await patch(lead, { state: "making", note: null });
-  await log(lead.id, "note", `pack started with ${shots!.length} photos`);
+  await log(lead.id, "note", `pack started with ${count} photos`);
+  return true;
 }
 
 // ---------------------------------------------------------------- checking in (called by the worker every minute)

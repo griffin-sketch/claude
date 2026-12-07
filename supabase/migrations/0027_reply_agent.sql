@@ -12,7 +12,7 @@ create table if not exists public.agent_leads (
   address         text not null default '',      -- the listing the pack is for
   city_line       text not null default '',
   state           text not null default 'new' check (state in
-                    ('new', 'asked_link', 'queued', 'making', 'ready', 'sent', 'needs_you', 'declined', 'stopped')),
+                    ('new', 'asked_link', 'queued', 'needs_photos', 'making', 'ready', 'sent', 'needs_you', 'declined', 'stopped')),
   link            text,                          -- where the photos come from
   listing_id      uuid references public.listings (id) on delete set null,
   draft           text,                          -- the delivery text waiting for approval

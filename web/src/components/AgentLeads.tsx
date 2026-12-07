@@ -17,12 +17,13 @@ const STATE: Record<string, { label: string; tone: string }> = {
   new: { label: "New reply", tone: "bg-line text-ink-soft" },
   asked_link: { label: "Asked for link", tone: "bg-line text-ink-soft" },
   queued: { label: "Waiting (daily limit)", tone: "bg-gold-soft text-ink" },
+  needs_photos: { label: "Needs photos", tone: "bg-danger/15 text-danger" },
   making: { label: "Making the pack", tone: "bg-gold-soft text-gold-deep" },
   sent: { label: "Sent", tone: "bg-ok/15 text-ok" },
   declined: { label: "Said no", tone: "bg-line text-muted" },
   stopped: { label: "Opted out", tone: "bg-line text-muted" },
 };
-const ORDER = ["ready", "needs_you", "making", "queued", "asked_link", "new", "sent", "declined", "stopped"];
+const ORDER = ["ready", "needs_photos", "needs_you", "making", "queued", "asked_link", "new", "sent", "declined", "stopped"];
 const when = (s: string) => new Date(s).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** The owner's page for the reply agent: what it's doing, and the packs waiting for his OK. */
@@ -73,7 +74,7 @@ export function AgentLeads() {
       {leads.map((l) => {
         const st = STATE[l.state] ?? { label: l.state, tone: "bg-line text-ink-soft" };
         return (
-          <details key={l.id} className="card p-4" open={l.state === "ready" || l.state === "needs_you"}>
+          <details key={l.id} className="card p-4" open={["ready", "needs_you", "needs_photos"].includes(l.state)}>
             <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
               <span>
                 <b>{l.name || "Unknown realtor"}</b>
@@ -96,6 +97,12 @@ export function AgentLeads() {
               </ul>
               {l.listing_id && (
                 <Link href={`/listings/${l.listing_id}`} className="inline-block font-semibold underline underline-offset-4">Open the listing</Link>
+              )}
+              {l.state === "needs_photos" && l.link && (
+                <p className="rounded-xl bg-gold-soft p-3">
+                  Open <a href={l.link} target="_blank" rel="noreferrer" className="font-semibold underline">their listing</a>, click{" "}
+                  <b>Send to Tourvo</b>, and import into <b>{l.address}</b>. The pack starts by itself once the photos are in.
+                </p>
               )}
               {l.state === "ready" && (
                 <div className="space-y-2">

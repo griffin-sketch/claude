@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { admin, fail, HttpError, isAdmin, requireUser } from "@/lib/server";
 import { MAX_PHOTOS, OWNER_MAX_PHOTOS } from "@/lib/config";
 import { ImportError, photosFromLink, photosFromUrls } from "@/lib/photoImport";
+import { finishPack } from "@/lib/agent";
 
 export const maxDuration = 120;
 
@@ -60,7 +61,9 @@ export async function POST(request: Request) {
     const { data: all } = await db.from("shots").select("id, position").eq("listing_id", listing.id).order("position");
     await Promise.all((all ?? []).map((s, i) => (s.position === i ? null : db.from("shots").update({ position: i }).eq("id", s.id))));
 
-    return Response.json({ added, more });
+    // a listing the reply agent set up: the photos were the last thing it needed, so start the pack
+    const started = isAdmin(user) ? await finishPack(listing.id).catch((e) => { console.error("agent: finishPack", e); return false; }) : false;
+    return Response.json({ added, more, started });
   } catch (e) {
     return fail(e);
   }
