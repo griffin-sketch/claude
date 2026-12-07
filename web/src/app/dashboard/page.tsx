@@ -20,6 +20,10 @@ function Listings({ user }: { user: User }) {
   const [rows, setRows] = useState<Listing[] | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [view, setView] = useState<"listings" | "mls">("listings");
+  const mlsRows = (rows ?? []).filter(isMlsOnly);
+  const packRows = (rows ?? []).filter((l) => !isMlsOnly(l));
+  const shown = view === "mls" && mlsRows.length > 0 ? mlsRows : packRows;
 
   useEffect(() => {
     supabase()
@@ -106,8 +110,24 @@ function Listings({ user }: { user: User }) {
           </div>
         </div>
       ) : (
+        <>
+        {mlsRows.length > 0 && (
+          <div className="mb-4 inline-flex rounded-full border border-line bg-surface p-1 text-sm">
+            {([["listings", `Listing videos (${packRows.length})`], ["mls", `MLS videos (${mlsRows.length})`]] as const).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setView(k)}
+                className={`rounded-full px-4 py-1.5 font-semibold transition ${view === k ? "bg-ink text-white" : "text-ink-soft hover:text-ink"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {shown.length === 0 && <p className="text-sm text-ink-soft">Nothing here yet.</p>}
         <ul className="grid gap-3">
-          {rows.map((l) => (
+          {shown.map((l) => (
             <li key={l.id}>
               <Link
                 href={`/listings/${l.id}`}
@@ -136,9 +156,15 @@ function Listings({ user }: { user: User }) {
             </li>
           ))}
         </ul>
+        </>
       )}
     </>
   );
+}
+
+/** A listing made only for the MLS (one unbranded video), kept apart from full video packs. */
+function isMlsOnly(l: Listing) {
+  return (l.post_to ?? []).length === 1 && l.post_to![0] === "mls";
 }
 
 function greeting(user: User) {
