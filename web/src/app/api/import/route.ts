@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { admin, fail, HttpError, isAdmin, requireUser } from "@/lib/server";
 import { MAX_PHOTOS, OWNER_MAX_PHOTOS } from "@/lib/config";
 import { ImportError, photosFromLink, photosFromUrls } from "@/lib/photoImport";
 import { finishPack } from "@/lib/agent";
 
-export const maxDuration = 120;
+export const maxDuration = 300;   // an agent listing also names its rooms and starts its pack after the import
 
 /**
  * Bring listing photos in from elsewhere, into one of the caller's listings.
@@ -62,8 +63,9 @@ export async function POST(request: Request) {
     await Promise.all((all ?? []).map((s, i) => (s.position === i ? null : db.from("shots").update({ position: i }).eq("id", s.id))));
 
     // a listing the reply agent set up: the photos were the last thing it needed, so start the pack
-    const started = isAdmin(user) ? await finishPack(listing.id).catch((e) => { console.error("agent: finishPack", e); return false; }) : false;
-    return Response.json({ added, more, started });
+    // (after the reply, so naming the rooms doesn't hold up the import or run it out of time)
+    if (isAdmin(user)) after(() => finishPack(listing.id).catch((e) => console.error("agent: finishPack", e)));
+    return Response.json({ added, more });
   } catch (e) {
     return fail(e);
   }
