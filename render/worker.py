@@ -253,8 +253,12 @@ def submit_clip(shot, index, user_id, orient="h"):
         chosen = custom is not None or (shot.get("move") or "auto") in am.MOVES_BOLD   # the realtor picked the camera
         mv = am.pick_move({"label": shot["label"], "sub": shot["sub"], "move": shot.get("move") or "auto"}, index)
         cam = am.custom_prompt(custom) if custom else am.MOVES_BOLD[mv]
+        base = am.BASE_BOLD
+        if orient == "v" and not chosen:
+            # tall frames already show less of the room: a strong push-in reads as "too zoomed in", so drift gently
+            cam = am.MOVES.get(mv, am.MOVES["push"]); base = am.BASE
         fx = shot.get("effect") or "none"
-        body, _ = effects.kling_body(fx, kind, src, tmp, f"{am.BASE_BOLD} {cam}",
+        body, _ = effects.kling_body(fx, kind, src, tmp, f"{base} {cam}",
                                      shot.get("stage_style") or "modern", shot.get("stage_room") or "auto", end_src)
         if chosen and fx not in ("none", "reveal", "frames"):
             body["prompt"] += " Camera direction: " + cam

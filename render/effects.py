@@ -133,16 +133,19 @@ def edit(src, prompt, dest):
 
 # ------------------------------------------------------------------ centered vertical
 EXPAND_MODEL = "fal-ai/bria/expand"
+# How tall the real photo sits in a 9:16 frame. 0.76 kept only ~half a 3:2 photo's width (rooms looked zoomed in);
+# 0.58 keeps ~70% of the width and lets the expansion add more ceiling and floor.
+VERTICAL_PHOTO_SHARE = 0.58
 
 def make_vertical(src, kind, dest):
-    """Landscape photo -> centered 9:16 image. The photo keeps 76% of the frame height (its sides trimmed a little)
-    and Bria Expand, a model built for outpainting, adds sky or ceiling above and floor or lawn below.
+    """Landscape photo -> centered 9:16 image. The photo keeps VERTICAL_PHOTO_SHARE of the frame height (its sides
+    trimmed a little) and Bria Expand, a model built for outpainting, adds sky or ceiling above and floor or lawn below.
     Falls back to a plain center crop if the expansion fails."""
     im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
     W2, H2 = 1080, 1920
     if im.height >= im.width:                                     # already portrait
         ImageOps.fit(im, (W2, H2), Image.LANCZOS).save(dest, quality=93); return dest
-    ph = int(H2 * 0.76); s = ph / im.height
+    ph = int(H2 * VERTICAL_PHOTO_SHARE); s = ph / im.height
     big = im.resize((round(im.width * s), ph), Image.LANCZOS)
     x0 = max(0, (big.width - W2) // 2); mid = big.crop((x0, 0, x0 + W2, ph))
     tmp = dest + ".mid.jpg"; mid.save(tmp, quality=94)

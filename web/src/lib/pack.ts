@@ -108,7 +108,7 @@ export function packPlan(listing: Listing, shots: Shot[]): PackItem[] {
     style: "Fast speed ramps, bold type, punchy color, no room labels.",
     format: "9:16",
     ...t,
-    seconds: length(Array(t.shots.length).fill(2), 0.14, true),
+    seconds: length(Array(t.shots.length).fill(1.6), 0.14, true),
   });
   const jl = chosen("just_listed", byRoles(shots, ["living", "kitchen", "bed", "outdoor"], 5));
   out.push({
@@ -117,7 +117,7 @@ export function packPlan(listing: Listing, shots: Shot[]): PackItem[] {
     style: "In your own text style, smooth real-time motion and soft dissolves.",
     format: "9:16",
     ...jl,
-    seconds: length(Array(jl.shots.length).fill(3.2), 0.6, outro),
+    seconds: length(Array(jl.shots.length).fill(2.4), 0.6, outro),
   });
   if ((listing.price ?? "").trim()) {
     const inside = shots.slice(1).filter((s) => role(s) !== "exterior");
@@ -145,7 +145,7 @@ export function packPlan(listing: Listing, shots: Shot[]): PackItem[] {
         style: "A numbered list of your labeled rooms. Bright and airy.",
         format: "9:16",
         ...tf,
-        seconds: length(Array(tf.shots.length).fill(3.2), 0.6, outro),
+        seconds: length(Array(tf.shots.length).fill(2.6), 0.6, outro),
       });
     }
   }
@@ -169,7 +169,7 @@ export function packPlan(listing: Listing, shots: Shot[]): PackItem[] {
       style: "Warm tone, light-flash cuts, outdoor spaces first, your date and time up top.",
       format: "9:16",
       ...oh,
-      seconds: length(Array(oh.shots.length).fill(2.8), 0.3, true),
+      seconds: length(Array(oh.shots.length).fill(2.3), 0.3, true),
     });
   }
   return out;

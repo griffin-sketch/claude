@@ -196,14 +196,14 @@ def build_pack(job, listing):
 
     # 2. Teaser: fast, punchy, speed ramps, no room labels. Hook line up top, ends on "see the full tour".
     pack.append({"kind": "teaser", "fmt": "9:16", "job": variant("teaser", 1,
-        shots=cut(chosen("teaser", lead(pick(shots, 6), ["kitchen", "living", "outdoor"])), 2.0, labels=False, trim=0.5, speed=1.3),
+        shots=cut(chosen("teaser", lead(pick(shots, 6), ["kitchen", "living", "outdoor"])), 1.6, labels=False, trim=0.5, speed=1.3),
         kicker=hook_text(listing.get("hook"), job), headline=head,
         outro="simple", outro_kicker="See the full tour", outro_headline=where,
     )})
 
     # 3. Just Listed: in the realtor's own text style, normal speed with soft dissolves. Front, living, kitchen, suite, outdoors.
     pack.append({"kind": "just_listed", "fmt": "9:16", "job": variant("just_listed", 2,
-        shots=cut(chosen("just_listed", by_roles(shots, ["living", "kitchen", "bed", "outdoor"], 5)), 3.2, speed=1.0),
+        shots=cut(chosen("just_listed", by_roles(shots, ["living", "kitchen", "bed", "outdoor"], 5)), 2.4, speed=1.0),
         kicker="Just listed", headline=job.get("headline", ""),
     )})
 
@@ -228,7 +228,7 @@ def build_pack(job, listing):
         seq = chosen("top_features", [opener] + feats)
         if len(seq) >= 3:
             pack.append({"kind": "top_features", "fmt": "9:16", "job": variant("top_features", 4,
-                shots=cut(seq, 3.2, speed=1.0),
+                shots=cut(seq, 2.6, speed=1.0),
                 kicker=f"{len(seq) - 1} things we love", headline=head,
             )})
 
@@ -250,7 +250,7 @@ def build_pack(job, listing):
     oh = (listing.get("open_house") or "").strip()
     if oh:
         pack.append({"kind": "open_house", "fmt": "9:16", "job": variant("open_house", 2,
-            shots=cut(chosen("open_house", lead(by_roles(shots, ["outdoor", "kitchen", "living", "bed", "bath"], 6), ["outdoor", "kitchen"])), 2.8),
+            shots=cut(chosen("open_house", lead(by_roles(shots, ["outdoor", "kitchen", "living", "bed", "bath"], 6), ["outdoor", "kitchen"])), 2.3),
             kicker="Open house", headline=oh,
             outro="simple", outro_kicker="Open house", outro_headline=oh,
         )})
