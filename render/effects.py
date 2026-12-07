@@ -8,7 +8,7 @@ An effect turns one listing photo into a Kling request:
 make_vertical() extends a landscape photo upward and downward with AI so a 9:16 clip shows the whole
 room, centered, instead of a narrow strip.
 """
-import base64, io, os, time
+import base64, io, os, re, time
 import requests
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
@@ -34,9 +34,13 @@ def kind_of(shot, index):
     """'aerial', 'exterior' or 'interior' from the realtor's room label."""
     t = f"{shot.get('label') or ''} {shot.get('sub') or ''}".lower()
     if "aerial" in t or "drone" in t: return "aerial"
-    if any(w in t for w in ("exterior", "front", "yard", "pool", "patio", "back", "street", "curb", "lot", "outside")):
+    # whole words, so "Tile backsplash" or "Lots of light" in a kitchen's detail line doesn't count as outside
+    if re.search(r"\b(exterior|front|yard|backyard|pool|patio|street|curb|lot|outside|outdoors?|porch|lanai|deck|garden|lawn|"
+                 r"driveway|fa[cç]ade|elevation|landscap\w*|courtyard|acres?|pasture|dock|waterfront)\b", t):
         return "exterior"
-    if index == 0 and not t.strip(): return "exterior"
+    # the first photo is the front of the home unless its label says it's a room ("Welcome Home" is still outside)
+    if index == 0 and not re.search(r"\b(kitchen|living|family|bed\w*|bath\w*|dining|foyer|room|suite|office|den|loft|closet)\b", t):
+        return "exterior"
     return "interior"
 
 # ------------------------------------------------------------------ prompts

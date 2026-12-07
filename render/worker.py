@@ -254,7 +254,11 @@ def submit_clip(shot, index, user_id, orient="h"):
         mv = am.pick_move({"label": shot["label"], "sub": shot["sub"], "move": shot.get("move") or "auto"}, index)
         cam = am.custom_prompt(custom) if custom else am.MOVES_BOLD[mv]
         base = am.BASE_BOLD
-        if orient == "v" and not chosen:
+        outside = kind in ("exterior", "aerial")
+        if outside:   # keep the camera outside: interior wording makes it fly in the front door and invent a room
+            base = am.EXT_BASE
+            if not custom: cam = am.EXT_MOVES.get(mv, am.EXT_MOVES["rise"])
+        elif orient == "v" and not chosen:
             # tall frames already show less of the room: a strong push-in reads as "too zoomed in", so drift gently
             cam = am.MOVES.get(mv, am.MOVES["push"]); base = am.BASE
         fx = shot.get("effect") or "none"
@@ -263,9 +267,11 @@ def submit_clip(shot, index, user_id, orient="h"):
         if chosen and fx not in ("none", "reveal", "frames"):
             body["prompt"] += " Camera direction: " + cam
         if (shot.get("error") or "").startswith("static") and orient == "h":
-            body["prompt"] += BOOST   # the last take barely moved
+            body["prompt"] += am.EXT_BOOST if outside else BOOST   # the last take barely moved
             body["cfg_scale"] = max(body.get("cfg_scale", 0.6), 0.8)
         body.setdefault("negative_prompt", am.NEGATIVE)
+        if outside and fx in ("none", "reveal"):
+            body["negative_prompt"] = am.EXT_NEGATIVE + body["negative_prompt"]
         body["duration"] = str(CLIP_SECONDS)
         r = fal_call(f"https://queue.fal.run/{MODEL}", body)
     if orient == "v":

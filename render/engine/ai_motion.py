@@ -57,6 +57,31 @@ MOVES_BOLD = {
     "tilt_up":     "The camera tilts slowly upward from the floor to reveal the full height of the space and the ceiling, smooth and continuous.",
 }
 
+# Outside shots (front, yard, pool, aerial). The interior prompts talk about "walking deep into the room", and on an
+# exterior photo that makes the model fly through the front door and invent a room that doesn't exist. These keep
+# the camera outside, at a distance, and moving around or away from the house rather than into it.
+EXT_BASE = ("Cinematic real estate exterior video of the outside of this home, photorealistic, smooth stabilized drone "
+            "or gimbal camera with gentle continuous movement. The camera stays outdoors for the entire clip, at the "
+            "same distance or farther from the house, and never approaches the front door, never goes through a door, "
+            "window or wall, and never shows any interior. The house, roofline, windows, doors, driveway, landscaping, "
+            "pool and sky stay exactly as in the photo. No new buildings, no rooms, no people, no cars, no text.")
+EXT_MOVES = {
+    "rise":        "Drone shot: the camera rises slowly and smoothly in front of the house while tilting down slightly, keeping the entire home in frame.",
+    "push":        "The camera drifts slowly forward a short distance across the yard, staying well outside and keeping the whole house in frame.",
+    "pull":        "The camera pulls slowly back and away from the house, revealing more of the yard, street and sky.",
+    "orbit_left":  "The camera arcs slowly to the left around the outside of the house, keeping the house centered in frame, strong parallax.",
+    "orbit_right": "The camera arcs slowly to the right around the outside of the house, keeping the house centered in frame, strong parallax.",
+    "glide":       "The camera tracks slowly sideways from left to right along the outside of the house, with parallax in the landscaping.",
+    "pan_right":   "The camera tracks slowly sideways from left to right along the outside of the house, with parallax in the landscaping.",
+    "pan_left":    "The camera tracks slowly sideways from right to left along the outside of the house, with parallax in the landscaping.",
+    "descend":     "Drone shot: the camera lowers slowly from a high angle while staying the same distance from the house, keeping the whole home in frame.",
+    "tilt_up":     "The camera tilts slowly upward from the lawn to reveal the full house and the sky, staying in place outside.",
+}
+EXT_NEGATIVE = ("camera entering the house, going through the door, flying through a window, interior room, indoor space, "
+                "hallway, new rooms, new buildings, extra houses, ")
+EXT_BOOST = (" IMPORTANT: the camera must move clearly and continuously for the entire clip, staying outside the house the "
+             "whole time. Never hold still and never enter the house.")
+
 KEYWORDS = [  # label keyword -> default move
     (("front", "exterior", "curb", "aerial", "drone", "street", "facade", "elevation"), "rise"),
     (("pool", "yard", "patio", "backyard", "view", "outdoor", "deck", "garden"), "push"),  # forward move, not side-to-side
