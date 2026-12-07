@@ -101,7 +101,7 @@ function BillingView({ user }: { user: User }) {
               You have <b>{p.bonus_credits} free video{p.bonus_credits === 1 ? "" : "s"}</b> from referrals. Use {p.bonus_credits === 1 ? "it" : "them"} on any listing.
             </p>
           )}
-          <PlanPicker busy={busy ? "x" : null} cta="Start" onPick={(plan, iv) => go("/api/subscribe", { plan, interval: iv })} />
+          <PlanPicker busy={busy ? "x" : null} cta="Start" trial={!p.trial_used} onPick={(plan, iv) => go("/api/subscribe", { plan, interval: iv })} />
           {p.stripe_customer_id && (
             <button className="btn-ghost" disabled={busy} onClick={() => go("/api/portal")}>
               Past receipts
