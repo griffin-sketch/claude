@@ -960,6 +960,14 @@ function Editor({ id, user }: { id: string; user: User }) {
               </button>
             ))}
           </div>
+          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border-2 border-line p-3 text-sm">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-gold)]" disabled={!labelsEditable}
+              checked={!!listing.no_text} onChange={(e) => saveListing({ no_text: e.target.checked })} />
+            <span>
+              <span className="block font-semibold">No text on the video</span>
+              <span className="block text-ink-soft">Just the home: no address at the start, no room names and no end card. Applies to every video in the pack.</span>
+            </span>
+          </label>
           <MusicPicker listing={listing} user={user} disabled={!labelsEditable} onSave={saveListing} />
           <div className="mt-6">
             <span className="label">Where will you post this video?</span>
