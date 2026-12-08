@@ -21,7 +21,7 @@ type Media = {
   clips: { position: number; label: string; effect: string; play: string | null; download?: string | null; vertical: string | null }[];
 };
 const REEL: Record<string, string> = {
-  tour: "Full walkthrough", tour_headline: "Full walkthrough · with headline", teaser: "15-second teaser", just_listed: "Just Listed", price_reveal: "Guess the price",
+  host_preview: "Preview: you as the host", tour: "Full walkthrough", tour_headline: "Full walkthrough · with headline", teaser: "15-second teaser", just_listed: "Just Listed", price_reveal: "Guess the price",
   top_features: "Top features", build_up: "Built from the ground up", staged: "Virtually staged", open_house: "Open house",
 };
 const ORDER = Object.keys(REEL);

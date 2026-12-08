@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/share/[token]">):
 }
 
 const LABEL: Record<string, string> = {
-  tour: "Full walkthrough", tour_headline: "Full walkthrough · with headline",
+  host_preview: "Preview: you as the host", tour: "Full walkthrough", tour_headline: "Full walkthrough · with headline",
   teaser: "15-second teaser",
   just_listed: "Just Listed",
   price_reveal: "Guess the price",
