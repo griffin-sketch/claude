@@ -1498,18 +1498,20 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
         if ag.get(k): ag[k] = os.path.join(base, ag[k])
     tpl = TEMPLATES[int(job.get("template", 1))](job)
     segs, body_f = build_timeline(job, base)
+    no_text = bool(job.get("no_text"))   # the realtor wants only the home on screen: no title, room names or end card
     outro_mode = job.get("outro", "branded")
-    outro_f = int(5.0 * FPS) if outro_mode in ("branded", "simple") else 0
+    outro_f = int(5.0 * FPS) if outro_mode in ("branded", "simple") and not no_text else 0
     total_f = body_f + outro_f
     xf = int(XF * FPS)
 
     # overlays
     els = []
     s0 = segs[0]
-    els += tpl.title(0.35, (s0["f0"] + s0["n"] - xf) / FPS - ANIM - 0.25)
+    if not no_text:
+        els += tpl.title(0.35, (s0["f0"] + s0["n"] - xf) / FPS - ANIM - 0.25)
     nfeat = len(segs) - 1
     for i, sg in enumerate(segs[1:], start=1):
-        if not (sg["shot"].get("label") or sg["shot"].get("sub")): continue
+        if no_text or not (sg["shot"].get("label") or sg["shot"].get("sub")): continue
         t0 = sg["f0"] / FPS + XF * 0.6
         if sg["shot"].get("label_delay"):   # transforming shots: wait until the room has changed
             t0 = sg["f0"] / FPS + sg["n"] / FPS * float(sg["shot"]["label_delay"])

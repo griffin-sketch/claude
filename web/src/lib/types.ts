@@ -40,6 +40,7 @@ export type Listing = {
   template: number;
   hook: string | null;
   music: string;
+  no_text?: boolean;   // only the home on screen: no address intro, room names or end card
   music_path: string | null;
   client_name: string | null;
   client_brokerage: string | null;
