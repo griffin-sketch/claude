@@ -88,3 +88,42 @@ def apply(src, dst, hide_last=0.0):
     cmd += ["-t", f"{total:.3f}", dst]
     subprocess.run(cmd, check=True)
     return dst
+
+
+def _card_frame(image, w, h, out_png):
+    """The realtor's own end card (any shape) fitted onto a black frame, its edges feathered into the black."""
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.open(image).convert("RGB")
+    s = min(w / im.width, h / im.height)
+    im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    mask = Image.new("L", im.size, 0)
+    f = max(6, int(min(im.size) * 0.015))
+    ImageDraw.Draw(mask).rectangle((f, f, im.width - 1 - f, im.height - 1 - f), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(f / 2))
+    frame = Image.new("RGB", (w, h), (0, 0, 0))
+    frame.paste(im, ((w - im.width) // 2, (h - im.height) // 2), mask)
+    frame.save(out_png)
+    return out_png
+
+
+def end_card(src, dst, image, seconds=CARD_SECONDS):
+    """Close the video on the realtor's own branding image (their design, not ours), crossfading into it."""
+    w, h, fps, dur, has_audio = _probe(src)
+    png = _card_frame(image, w, h, dst[:-4] + "-card.png")
+    total = dur + seconds - XFADE
+    fc = [f"[0:v]fps={fps:.3f},format=yuv420p,settb=AVTB[vid]",
+          f"[1:v]fps={fps:.3f},format=yuv420p,settb=AVTB[card]",
+          f"[vid][card]xfade=transition=fade:duration={XFADE}:offset={dur - XFADE:.3f}[v]"]
+    maps = ["-map", "[v]"]
+    if has_audio:
+        fc.append(f"[0:a]apad,atrim=0:{total:.3f},afade=t=out:st={max(0, total - 3):.3f}:d=3[a]")
+        maps += ["-map", "[a]"]
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", src, "-loop", "1", "-t", f"{seconds:.3f}", "-i", png,
+           "-filter_complex", ";".join(fc), *maps,
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-maxrate", "8M", "-bufsize", "16M",
+           "-profile:v", "high", "-pix_fmt", "yuv420p", "-threads", "2", "-movflags", "+faststart"]
+    if has_audio:
+        cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
+    cmd += ["-t", f"{total:.3f}", dst]
+    subprocess.run(cmd, check=True)
+    return dst

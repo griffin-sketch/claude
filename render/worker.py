@@ -514,6 +514,17 @@ def render_listing(l, extra=None):
             outro = "branded"
         if outro == "branded" and not (agent["name"] or agent["phone"]):
             outro = "simple"   # no branding saved yet
+        end_img = bug_img = None   # the realtor's own end card design, and a small mark for the corner
+        for key in ("end_card_path", "bug_path"):
+            if l.get(key):
+                try:
+                    dest = storage_get("branding", l[key], os.path.join(media, key + (os.path.splitext(l[key])[1] or ".png")))
+                    if key == "end_card_path": end_img = dest
+                    else: bug_img = dest
+                except Exception as e:
+                    log(f"  {key} download failed: {e}")
+        if end_img:
+            outro = "none"   # their own card closes the video instead of ours
         music = None   # a track from the built-in library, or the customer's own upload
         mid = l.get("music") or "none"
         if mid == "custom" and l.get("music_path"):
@@ -555,9 +566,9 @@ def render_listing(l, extra=None):
             if not extra: still_rendering(l["id"])
             log(f"  rendering {n}/{len(pack)}: {name}")
             engine.render(job_path, out, fmt=fmt)
-            if l.get("agent_bug") and (j.get("agent") or {}).get("logo"):
+            if l.get("agent_bug") and (bug_img or (j.get("agent") or {}).get("logo")):
                 try:
-                    out = brand.agent_bug(out, out[:-4] + "-agent.mp4", os.path.join(tmp, j["agent"]["logo"]),
+                    out = brand.agent_bug(out, out[:-4] + "-agent.mp4", bug_img or os.path.join(tmp, j["agent"]["logo"]),
                                           hide_last=5.0 if j.get("outro", "branded") != "none" else 0)
                     log("    + agent's logo in the corner")
                 except Exception as e:
@@ -568,6 +579,12 @@ def render_listing(l, extra=None):
                     log("    + Tourvo branding")
                 except Exception as e:   # never lose the video over the branding
                     log(f"    Tourvo branding skipped: {e}")
+            if end_img:
+                try:
+                    out = brand.end_card(out, out[:-4] + "-card.mp4", end_img)
+                    log("    + realtor's own end card")
+                except Exception as e:
+                    log(f"    end card skipped: {e}")
             path = f"{l['user_id']}/{l['id']}/v{ver}/{name}.mp4"
             storage_put("videos", path, out)
             made.append({"listing_id": l["id"], "format": fmt, "kind": kind, "video_path": path, "version": ver})
@@ -700,6 +717,50 @@ def one_time_fixes():
             log(f"fix: {address} -> music {track}, remaking clips {sorted(redo) or 'none'}")
 
 
+def one_time_branding():
+    """2026-12-08: Thomas Elmore sent his end card design and wants just his "E" mark in the corner.
+    Saves both to his branding, then rebuilds 2602 Falcon Knoll Ln (as a new version). Runs once. Safe to delete after."""
+    lid = "5fd87202-a3ab-4d29-974c-e856ef95d667"
+    rows = db_get("listings", id=f"eq.{lid}", select="id,user_id,status,end_card_path")
+    if not rows or rows[0].get("end_card_path") or rows[0]["status"] != "done":
+        return
+    uid = rows[0]["user_id"]
+    base = "https://static-assets.internal.usercontent.site/conversations-assets/location/BGZtPKmrR2vBqSI3IIUn/contact/MJHkX9T0xpmAhSlz09vW/"
+    from PIL import Image
+    import numpy as np
+    with tempfile.TemporaryDirectory() as tmp:
+        card, plain = os.path.join(tmp, "card.jpg"), os.path.join(tmp, "plain.jpg")
+        for name, dest in (("ME41c46a78fadce026ba5cbbd80a19e9b5.jpeg", card), ("ME362ba0da995d9990b0c184c5ca948ba0.jpeg", plain)):
+            r = requests.get(base + name, timeout=60); r.raise_for_status()
+            open(dest, "wb").write(r.content)
+        e = Image.open(plain).convert("RGB").crop((430, 228, 630, 432))   # the "E" mark, keyed off its black background
+        a = np.asarray(e).astype(float)
+        alpha = np.clip((a.max(axis=2) - 25) * 2.2, 0, 255).astype("uint8")
+        icon = Image.fromarray(np.dstack([np.asarray(e), alpha]), "RGBA")
+        icon = icon.crop(icon.getbbox())
+        mark = os.path.join(tmp, "mark.png"); icon.save(mark)
+        storage_put("branding", f"{uid}/end-card.jpg", card, "image/jpeg")
+        storage_put("branding", f"{uid}/corner-mark.png", mark, "image/png")
+    db_patch("listings", {"id": lid}, {"end_card_path": f"{uid}/end-card.jpg", "bug_path": f"{uid}/corner-mark.png",
+                                       "agent_bug": True, "status": "rendering", "error": None})
+    log("branding: Thomas Elmore end card + E mark saved, 2602 Falcon Knoll Ln rebuilding")
+
+
+_branding_done = False
+
+
+def step_branding():
+    """Retries one_time_branding every cycle until it has run (it waits on the 0029 migration)."""
+    global _branding_done
+    if _branding_done:
+        return
+    try:
+        one_time_branding()
+        _branding_done = True
+    except Exception as e:
+        log(f"one_time_branding waiting: {str(e)[:120]}")
+
+
 def one_time_extras():
     """2026-12-08: Carolina Tirado asked for a headline on her 7614 Eclipse Mark walkthrough. A separate
     walkthrough with it, added beside the original. Runs once (skips if it already exists). Safe to delete after."""
@@ -727,7 +788,7 @@ def main():
         traceback.print_exc()
         log(f"one_time_extras error: {e}")
     while True:
-        for step in (step_queued, step_redo, step_vredo, step_poll, step_to_review, step_stagings, step_ai_edits, step_render, step_agent):
+        for step in (step_queued, step_redo, step_vredo, step_poll, step_to_review, step_stagings, step_ai_edits, step_render, step_agent, step_branding):
             try:
                 step()
             except Exception as e:
