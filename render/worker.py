@@ -447,7 +447,9 @@ def step_render():
             notify.failed(user_email(l["user_id"]), l, "the final video could not be built")
 
 
-def render_listing(l):
+def render_listing(l, extra=None):
+    """extra: {"kind", "headline"} builds just one more full walkthrough with that headline on the opening
+    shot and adds it to the latest version, next to the original (which stays as it was)."""
     shots = db_get("shots", listing_id=f"eq.{l['id']}", order="position")
     prof = (db_get("profiles", id=f"eq.{l['user_id']}") or [{}])[0]
     with tempfile.TemporaryDirectory() as tmp:
@@ -535,6 +537,10 @@ def render_listing(l):
         ver = max([int(r.get("version") or 1) for r in prev] or [0]) + 1
         made = []
         pack = reels.build_pack(job, l)
+        if extra:   # one extra walkthrough with a custom opening headline; the closing card keeps the address
+            ver -= 1
+            pack = [dict(item, kind=extra["kind"], job=dict(item["job"], headline=extra["headline"], outro_headline=l["address"]))
+                    for item in pack if item["kind"] == "tour"]
         for n, item in enumerate(pack, 1):
             kind, fmt = item["kind"], item["fmt"]
             j = item["job"]
@@ -546,7 +552,7 @@ def render_listing(l):
             json.dump(j, open(job_path, "w"))
             name = f"{kind}-{fmt.replace(':', 'x')}"
             out = os.path.join(tmp, f"{name}.mp4")
-            still_rendering(l["id"])
+            if not extra: still_rendering(l["id"])
             log(f"  rendering {n}/{len(pack)}: {name}")
             engine.render(job_path, out, fmt=fmt)
             if l.get("agent_bug") and (j.get("agent") or {}).get("logo"):
@@ -565,7 +571,7 @@ def render_listing(l):
             path = f"{l['user_id']}/{l['id']}/v{ver}/{name}.mp4"
             storage_put("videos", path, out)
             made.append({"listing_id": l["id"], "format": fmt, "kind": kind, "video_path": path, "version": ver})
-        if "mls" in (l.get("post_to") or []):
+        if "mls" in (l.get("post_to") or []) and not extra:
             # MLS rules (e.g. NTREIS): no agent or office name, photo, logo or phone, and no branding at all.
             # Same clips, so no new AI cost: just the walkthrough without the outro card or any logos.
             j = dict(job, outro="none", agent={"name": "", "title": "", "brokerage": "", "phone": ""},
@@ -578,7 +584,7 @@ def render_listing(l):
             path = f"{l['user_id']}/{l['id']}/v{ver}/mls-16x9.mp4"
             storage_put("videos", path, out)
             made.append({"listing_id": l["id"], "format": "16:9", "kind": "mls", "video_path": path, "version": ver})
-        still_rendering(l["id"])
+        if not extra: still_rendering(l["id"])
         db_insert("renders", made)
         return len(made)
 
@@ -694,6 +700,18 @@ def one_time_fixes():
             log(f"fix: {address} -> music {track}, remaking clips {sorted(redo) or 'none'}")
 
 
+def one_time_extras():
+    """2026-12-08: Carolina Tirado asked for a headline on her 7614 Eclipse Mark walkthrough. A separate
+    walkthrough with it, added beside the original. Runs once (skips if it already exists). Safe to delete after."""
+    lid = "a0985d25-3184-4bac-8da8-02f69d5644f3"
+    if db_get("renders", listing_id=f"eq.{lid}", kind="eq.tour_headline", select="id"):
+        return
+    for l in db_get("listings", id=f"eq.{lid}", status="eq.done"):
+        log("extra: 7614 Eclipse Mark walkthrough with the zero-down headline")
+        n = render_listing(l, extra={"kind": "tour_headline", "headline": "What if you could buy this home with ZERO down payment?"})
+        log(f"extra: done, {n} video(s) added")
+
+
 def main():
     missing = [n for n, v in (("SUPABASE_URL", SB), ("SUPABASE_SERVICE_ROLE_KEY", KEY), ("FAL_KEY", FAL)) if not v]
     if missing:
@@ -703,6 +721,11 @@ def main():
         one_time_fixes()
     except Exception as e:
         log(f"one_time_fixes error: {e}")
+    try:
+        one_time_extras()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_extras error: {e}")
     while True:
         for step in (step_queued, step_redo, step_vredo, step_poll, step_to_review, step_stagings, step_ai_edits, step_render, step_agent):
             try:

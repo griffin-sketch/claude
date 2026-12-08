@@ -23,9 +23,9 @@ import { PhotoLinkImport } from "@/components/PhotoLinkImport";
 import { HolidayDecor, undoDecor } from "@/components/HolidayDecor";
 
 const ACTIVE = new Set(["queued", "generating", "rendering"]);
-const REEL_ORDER = ["tour", "teaser", "just_listed", "price_reveal", "top_features", "build_up", "staged", "open_house"];
+const REEL_ORDER = ["tour", "tour_headline", "teaser", "just_listed", "price_reveal", "top_features", "build_up", "staged", "open_house"];
 const REEL_LABEL: Record<string, string> = {
-  tour: "Full walkthrough",
+  tour: "Full walkthrough", tour_headline: "Full walkthrough · with headline",
   teaser: "15-second teaser",
   just_listed: "Just Listed",
   price_reveal: "Guess the price",
