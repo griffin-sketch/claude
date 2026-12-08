@@ -746,6 +746,54 @@ def one_time_branding():
     log("branding: Thomas Elmore end card + E mark saved, 2602 Falcon Knoll Ln rebuilding")
 
 
+def one_time_host_test():
+    """2026-12-08 test (Tonia Hathaway OK'd it): put the realtor in the 1605 New Jersey Ave kitchen photo, speak a
+    line in her cloned voice, and animate her talking. Writes the result links into an ai_edits row. Runs once."""
+    if db_get("ai_edits", source_path="eq.host-test", select="id"):
+        return
+    admin = "91ebe364-2cdc-46b5-a0f0-1a9d98e560f6"
+    lid = "d350541f-9e03-431e-b413-353e9eade86e"
+    row = requests.post(f"{SB}/rest/v1/ai_edits", headers={**S.headers, "Prefer": "return=representation"}, timeout=30,
+                        json={"user_id": admin, "source_path": "host-test", "prompt": "host test", "status": "processing"})
+    row.raise_for_status(); rid = row.json()[0]["id"]
+    try:
+        kitchen = db_get("shots", listing_id=f"eq.{lid}", position="eq.2")[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            room = storage_get("photos", kitchen["photo_path"], os.path.join(tmp, "room.jpg"))
+            face = storage_get("branding", f"{admin}/Tonia-headshot.jpg", os.path.join(tmp, "face.jpg"))
+            voice = storage_get("branding", f"{admin}/tonia-voice-ref.mp3", os.path.join(tmp, "voice.mp3"))
+            import base64
+            voice_uri = "data:audio/mpeg;base64," + base64.b64encode(open(voice, "rb").read()).decode()
+            log("host test: placing her in the kitchen")
+            img = effects.run(EDIT_MODEL, {
+                "prompt": ("Place the woman from the second image into the kitchen in the first image. She stands behind the "
+                           "kitchen island, facing the camera, visible from the waist up, hands resting lightly on the counter, "
+                           "warm natural smile, like a realtor hosting a home tour. Keep the kitchen exactly as it is: same "
+                           "cabinets, counters, appliances, layout, camera angle and lighting. Keep her face, hair and clothing "
+                           "identical to the second image. Match her lighting and color to the room. Photorealistic."),
+                "image_urls": [effects.data_uri(room), effects.data_uri(face)], "num_images": 1,
+                "aspect_ratio": "16:9", "resolution": "2K", "output_format": "jpeg"}, timeout=300)
+            img_url = img["images"][0]["url"]
+            log("host test: her voice")
+            tts = effects.run("fal-ai/chatterbox/text-to-speech", {
+                "text": ("Hi, I'm Tonia Hathaway with Century 21 Commander Realty. Welcome to 1605 New Jersey Avenue. "
+                         "This kitchen has been fully updated, and it's the perfect spot for hosting family and friends."),
+                "audio_url": voice_uri, "exaggeration": 0.35}, timeout=300)
+            audio_url = tts["audio"]["url"]
+            log("host test: making her talk")
+            vid = effects.run("fal-ai/kling-video/ai-avatar/v2/standard", {
+                "image_url": img_url, "audio_url": audio_url,
+                "prompt": "A friendly realtor speaking warmly to the camera, natural small head movements, subtle hand gestures."},
+                timeout=1500)
+            video_url = vid["video"]["url"]
+        db_patch("ai_edits", {"id": rid}, {"status": "ready",
+                                           "prompt": f"HOST TEST | video {video_url} | image {img_url} | audio {audio_url}"})
+        log("host test: done")
+    except Exception as e:
+        traceback.print_exc()
+        db_patch("ai_edits", {"id": rid}, {"status": "failed", "error": str(e)[:400]})
+
+
 _branding_done = False
 
 
@@ -784,6 +832,10 @@ def main():
         log(f"one_time_fixes error: {e}")
     try:
         one_time_extras()
+    except Exception as e:
+        log(f"one_time_extras error: {e}")
+    try:
+        one_time_host_test()
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_extras error: {e}")
