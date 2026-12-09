@@ -235,13 +235,15 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
-    ("21515 San Luis Pass", 1): ("The camera pulls straight back and rises up away from this house in one smooth continuous "
+    ("21515 San Luis Pass", 1): ("The white garage door is closed and stays completely shut and motionless from the first "
+                                 "frame to the last: it never rises, opens, lifts or moves, and no door on the house opens. "
+                                 "The camera pulls straight back and rises up away from this house in one smooth continuous "
                                  "move, zooming out until it reaches the high aerial view over the beach and ocean exactly as "
                                  "in the final frame, with this house under the red pin. The camera never turns, never "
-                                 "travels along a road and never moves to any other house. All doors, including the garage "
-                                 "door, stay fully closed for the entire clip.",
-                                 "turning, banking, flying along a road, travelling down a street, different house, "
-                                 "garage door opening, door opening, doors moving, "),
+                                 "travels along a road and never moves to any other house.",
+                                 "garage door opening, garage door rising, garage door lifting, open garage, garage door "
+                                 "moving, door opening, doors moving, turning, banking, flying along a road, travelling "
+                                 "down a street, different house, ", 0.85),
     ("21515 San Luis Pass", 2): ("The camera pulls straight back and up away from the house, zooming out until the ocean view "
                                  "fills the frame. Never turn, travel along or fly down any other street.",
                                  "turning onto another street, flying down a street, different house, "),
@@ -321,6 +323,8 @@ def submit_clip(shot, index, user_id, orient="h"):
         if note:
             body["prompt"] = f"{body['prompt']} {note[0]}"
             body["negative_prompt"] = note[1] + body.get("negative_prompt", "")
+            if len(note) > 2:   # follow this note more strictly
+                body["cfg_scale"] = max(body.get("cfg_scale", 0.5), note[2])
         body["duration"] = str(CLIP_SECONDS)
         r = fal_call(f"https://queue.fal.run/{MODEL}", body)
     if orient == "v":
