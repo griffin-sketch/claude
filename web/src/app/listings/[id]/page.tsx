@@ -1181,9 +1181,9 @@ function Editor({ id, user }: { id: string; user: User }) {
                 return (
                   <li key={sh.id} className="flex flex-col gap-3 rounded-xl border border-line p-3 sm:flex-row sm:items-start">
                     {preview === "tall" ? tallThumb(sh, i) : thumb(sh, i, true)}
-                    <div className="grid flex-1 gap-2 sm:grid-cols-2">
-                      <div className="flex items-center justify-between gap-2 sm:col-span-2">
-                        <p className="text-sm font-semibold">{i === 0 ? "Opening shot" : sh.label || `Photo ${i + 1}`}</p>
+                    <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+                        <p className="min-w-0 text-sm font-semibold">{i === 0 ? "Opening shot" : sh.label || `Photo ${i + 1}`}</p>
                         <span className="flex items-center gap-2">
                         {preview === "wide" && sh.clip_status === "ready" && (
                           <button className="btn-ghost py-1.5" disabled={redosLeft <= 0} onClick={() => redo(sh)}>Redo</button>
@@ -1512,7 +1512,7 @@ function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<
     }
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
       <button onClick={() => make("share")} className="btn-primary">
         {copied === "share" ? "Link copied" : listing.share_token ? "Copy client link" : "Share with client"}
       </button>
@@ -1524,7 +1524,7 @@ function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<
           {copied === "demo" ? "Demo link copied" : "Copy demo link"}
         </button>
       )}
-      {url && <span className="max-w-full truncate text-xs text-muted">{url}</span>}
+      {url && <span className="block w-full min-w-0 truncate text-xs text-muted">{url}</span>}
     </div>
   );
 }
@@ -1583,13 +1583,13 @@ function MlsLink({ token }: { token: string }) {
   const [copied, setCopied] = useState(false);
   const url = `https://mls.gettourvo.com/${token}`;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
       <button className="btn-ghost" onClick={async () => {
         try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* shown below */ }
       }}>
         {copied ? "MLS link copied" : "Copy MLS link"}
       </button>
-      <span className="max-w-full truncate text-xs text-muted">{url}</span>
+      <span className="block w-full min-w-0 truncate text-xs text-muted">{url}</span>
     </div>
   );
 }
