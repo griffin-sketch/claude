@@ -63,7 +63,7 @@ export function CustomRequestForm() {
       </label>
       <label className="block sm:col-span-2">
         <span className="label">The listing</span>
-        <input name="listing" className="input" required placeholder="Address, or a link to the listing or photos" />
+        <input name="listing" className="input" required placeholder="Address or listing link" />
       </label>
       <label className="block sm:col-span-2">
         <span className="label">Anything I should know (optional)</span>
