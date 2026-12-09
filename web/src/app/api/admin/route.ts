@@ -217,7 +217,7 @@ async function deliver(db: ReturnType<typeof admin>, listingId: string, email: s
   if (l.user_id === target.id) throw new HttpError(409, "That listing is already in their account.");
   if (l.status !== "done") throw new HttpError(409, "Finish the videos before delivering the listing.");
 
-  const { data: prof } = await db.from("profiles").select("credits, bonus_credits").eq("id", target.id).single();
+  const { data: prof } = await db.from("profiles").select("credits, bonus_credits, plan_status").eq("id", target.id).single();
   const credits = prof?.credits ?? 0, bonus = prof?.bonus_credits ?? 0;
   if (!free && credits + bonus < 1)
     throw new HttpError(409, `${email} has no videos left on their plan. They can buy an extra video or pick a plan first.`);
@@ -249,8 +249,13 @@ async function deliver(db: ReturnType<typeof admin>, listingId: string, email: s
     vclip_path: await move("clips", s.vclip_path),
   })));
   const renderPatch = await Promise.all((renders ?? []).map(async (r) => ({ id: r.id, video_path: await move("videos", r.video_path) })));
+  // Same rule as a video they make themselves: using their free month's video marks it from_trial, so it locks if
+  // they cancel during the free month and unlocks for good at their first payment. Free deliveries and referral
+  // (bonus) videos are never locked.
+  const fromTrial = !free && credits > 0 && prof?.plan_status === "trialing";
   const listingPatch = {
     user_id: target.id,
+    from_trial: fromTrial,
     music_path: await move("photos", l.music_path),
     client_logo_path: await move("branding", l.client_logo_path),
     client_headshot_path: await move("branding", l.client_headshot_path),
