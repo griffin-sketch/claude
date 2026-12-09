@@ -819,6 +819,28 @@ def one_time_tara_fixes():
                             "status": "done"}])
 
 
+def one_time_tara_fixes2():
+    """2026-12-09: Tara Tanner (21515 San Luis Pass Rd): no Tourvo logo or Tourvo end card, and cut clip 11 (a bedroom
+    that turns into a made-up pool) to its first 3 seconds. Rebuilds if the videos were already made. Runs once."""
+    if db_get("ai_edits", source_path="eq.tara-fix2-1209", select="id"):
+        return
+    ls = db_get("listings", address="like.21515 San Luis Pass*", order="created_at.desc", select="id,user_id,status")
+    if not ls:
+        return
+    l = ls[0]
+    shots = db_get("shots", listing_id=f"eq.{l['id']}", order="position")
+    if len(shots) >= 11:
+        db_patch("shots", {"id": shots[10]["id"]}, {"keep": 3})
+        log(f"tara fix2: clip 11 ({shots[10].get('label')}) trimmed to 3s")
+    patch = {"tourvo_branding": False}
+    if l["status"] in ("done", "failed"):
+        patch.update({"status": "rendering", "error": None})
+    db_patch("listings", {"id": l["id"]}, patch)
+    log(f"tara fix2: Tourvo branding off (status {l['status']} -> {patch.get('status', l['status'])})")
+    db_insert("ai_edits", [{"user_id": l["user_id"], "source_path": "tara-fix2-1209", "prompt": "tara fixes 2",
+                            "status": "done"}])
+
+
 def one_time_host_test():
     """2026-12-08 test (Tonia Hathaway OK'd it): put the realtor in the 1605 New Jersey Ave kitchen photo, speak a
     line in her cloned voice, and animate her talking. Writes the result links into an ai_edits row. Runs once."""
@@ -939,6 +961,11 @@ def main():
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_tara_fixes error: {e}")
+    try:
+        one_time_tara_fixes2()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_tara_fixes2 error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
