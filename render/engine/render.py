@@ -1501,6 +1501,8 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
     no_text = bool(job.get("no_text"))   # the realtor wants only the home on screen: no title, room names or end card
     outro_mode = job.get("outro", "branded")
     outro_f = int(5.0 * FPS) if outro_mode in ("branded", "simple") and not no_text else 0
+    if outro_f and job.get("min_seconds"):   # a paid length (e.g. 30s): the end card holds until the video reaches it
+        outro_f = max(outro_f, int(round(float(job["min_seconds"]) * FPS)) - body_f)
     total_f = body_f + outro_f
     xf = int(XF * FPS)
 

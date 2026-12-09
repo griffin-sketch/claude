@@ -595,6 +595,7 @@ def render_listing(l, extra=None):
                       "acres": l.get("acres"), "price": l.get("price")},
             "shots": job_shots, "agent": agent, "outro": outro, "music": music,
             "no_text": bool(l.get("no_text")),
+            "min_seconds": (l.get("reel_shots") or {}).get("min_seconds"),
         }
         # each build is a new version (V1, V2, ...); earlier versions stay so the realtor can compare
         prev = db_get("renders", listing_id=f"eq.{l['id']}", select="version")
