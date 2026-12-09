@@ -166,6 +166,11 @@ export async function extraVideoCheckout(opts: { user: User; listingId: string; 
 }
 
 
+/** Signature for a paid client's download link (/download/<share token>?k=...): only links made by the owner open. */
+export function downloadKey(token: string) {
+  return createHmac("sha256", env("SUPABASE_SERVICE_ROLE_KEY")).update(`download:${token}`).digest("base64url").slice(0, 16);
+}
+
 /** Signature for a public demo link (/demo/<share token>?k=...), so only links made in the admin page open. */
 export function demoKey(token: string) {
   return createHmac("sha256", env("SUPABASE_SERVICE_ROLE_KEY")).update(`demo:${token}`).digest("base64url").slice(0, 16);

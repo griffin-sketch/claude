@@ -1495,7 +1495,7 @@ function MusicPicker({ listing, user, disabled, onSave }: {
 
 /** A private link the realtor or photographer sends to a client: they watch and download, no account needed. */
 function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<Listing>) => Promise<void> | void }) {
-  const [copied, setCopied] = useState<"" | "share" | "demo" | "watch">("");
+  const [copied, setCopied] = useState<"" | "share" | "demo" | "watch" | "download">("");
   // Tourvo's own account can also copy a public demo link (no sign-in, watch only) to show prospects.
   const owner = useMaxPhotos() >= OWNER_MAX_PHOTOS;
   const url = listing.share_token && typeof window !== "undefined" ? `${window.location.origin}/share/${listing.share_token}` : "";
@@ -1511,6 +1511,20 @@ function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<
       /* clipboard blocked: the link is still shown */
     }
   }
+  // Owner only: a signed link a paid client can use to download the landscape walkthrough, no sign-in.
+  async function makeDownload() {
+    try {
+      const r = await api<{ url?: string; error?: string }>("/api/admin", { downloadLink: listing.id });
+      if (!r.url) throw new Error(r.error || "Couldn't make the link.");
+      setDlUrl(r.url);
+      await navigator.clipboard.writeText(r.url).catch(() => {});
+      setCopied("download");
+      setTimeout(() => setCopied(""), 2500);
+    } catch (e) {
+      setDlUrl(e instanceof Error ? e.message : "Couldn't make the link.");
+    }
+  }
+  const [dlUrl, setDlUrl] = useState("");
   return (
     <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
       <button onClick={() => make("share")} className="btn-primary">
@@ -1524,7 +1538,13 @@ function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<
           {copied === "demo" ? "Demo link copied" : "Copy demo link"}
         </button>
       )}
+      {owner && (
+        <button onClick={makeDownload} className="btn-ghost" title="For a paid client: download just the landscape walkthrough, no sign-in">
+          {copied === "download" ? "Download link copied" : "Copy download link"}
+        </button>
+      )}
       {url && <span className="block w-full min-w-0 truncate text-xs text-muted">{url}</span>}
+      {dlUrl && <span className="block w-full min-w-0 select-all break-all text-xs text-muted">{dlUrl}</span>}
     </div>
   );
 }
