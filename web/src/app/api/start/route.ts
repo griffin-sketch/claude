@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       return Response.json({ ok: true });
     }
 
-    if (method === "trial") throw new HttpError(410, "The free video is now a free month on Starter. Pick Starter below to start it.");
+    if (method === "trial") throw new HttpError(410, "The free video is now a second month free on Starter. Pick Starter monthly below.");
 
     if (method === "extra") {
       if (!(await activePlan(user.id))) throw new HttpError(409, "Extra videos are for plan members. Pick a plan instead.");

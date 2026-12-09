@@ -446,18 +446,18 @@ function FreeMonthEmail({ list }: { list: Account[] }) {
     try {
       const r = await api<{ sent: string[]; skipped: string[]; failed: string[] }>("/api/admin", { campaign: { kind: "free-month", emails: [...pick], test } });
       setMsg(test ? `Test sent to ${r.sent[0]}. Check your inbox.` :
-        `Sent ${r.sent.length}.` + (r.skipped.length ? ` Skipped ${r.skipped.length} (already on a plan or used their free month): ${r.skipped.join(", ")}.` : "") + (r.failed.length ? ` Failed: ${r.failed.join("; ")}` : ""));
+        `Sent ${r.sent.length}.` + (r.skipped.length ? ` Skipped ${r.skipped.length} (already on a plan or used their intro offer): ${r.skipped.join(", ")}.` : "") + (r.failed.length ? ` Failed: ${r.failed.join("; ")}` : ""));
     } catch (e) { setMsg((e as Error).message); }
     setBusy(false);
   };
-  if (!open) return <button type="button" className="btn-ghost self-start" onClick={() => setOpen(true)}>Email free month offer</button>;
+  if (!open) return <button type="button" className="btn-ghost self-start" onClick={() => setOpen(true)}>Email 2nd-month-free offer</button>;
   return (
     <div className="card w-full p-5">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-semibold">Free month email</h3>
+        <h3 className="font-semibold">Second month free email</h3>
         <a className="text-sm underline underline-offset-4" href="/email/free-month-preview.html" target="_blank" rel="noopener">Preview email</a>
       </div>
-      <p className="mt-1 text-sm text-ink-soft">From info@gettourvo.com, one email per person. Accounts already on a plan or that used their free month are skipped automatically.</p>
+      <p className="mt-1 text-sm text-ink-soft">From info@gettourvo.com, one email per person. Accounts already on a plan or that used their intro offer are skipped automatically.</p>
       <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
         {people.map((a) => {
           const e = a.email.toLowerCase();

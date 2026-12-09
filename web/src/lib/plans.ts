@@ -60,7 +60,14 @@ export function money(n: number) {
 /** The legacy $80/month plan from before tiers, so its subscribers keep working. */
 export const LEGACY_MONTHLY = { videos: 3, staging: 0 };
 
-/** Free month on Starter: card taken at checkout, charged on day 31 unless they cancel. One per account. */
+/** New accounts on Starter monthly: pay the first month, the second month is free (a 100%-off coupon on the first
+ *  renewal). One per account, tracked with profiles.trial_used. */
+export const INTRO_PLAN: PlanId = "starter";
+export const INTRO_INTERVAL: IntervalId = "month";
+export const INTRO_COUPON = "tourvo-second-month-free";
+
+/** Legacy: the old free month on Starter (card taken at checkout, charged on day 31). No longer offered, but
+ *  subscriptions started with it still run through it. */
 export const TRIAL_DAYS = 30;
 export const TRIAL_PLAN: PlanId = "starter";
 export const TRIAL_VIDEOS = 1;

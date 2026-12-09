@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { EXTRA_VIDEO_PRICE, TRIAL_DAYS, TRIAL_PLAN, TRIAL_VIDEOS, grant, INTERVAL_IDS, INTERVALS, money, perMonth, PLAN_IDS, PLANS, savings, type IntervalId, type PlanId } from "@/lib/plans";
+import { EXTRA_VIDEO_PRICE, INTRO_INTERVAL, INTRO_PLAN, grant, INTERVAL_IDS, INTERVALS, money, perMonth, PLAN_IDS, PLANS, savings, type IntervalId, type PlanId } from "@/lib/plans";
 
 /**
  * Starter / Growth with a Monthly · Quarterly · Yearly switch.
@@ -21,10 +21,10 @@ export function PlanPicker({
   busy?: string | null;
   cta?: string;
   defaultInterval?: IntervalId;
-  /** show Starter's free month (new accounts) */
+  /** show the second-month-free offer on Starter monthly (new accounts) */
   trial?: boolean;
 }) {
-  const [interval, setInterval] = useState<IntervalId>(defaultInterval);
+  const [interval, setInterval] = useState<IntervalId>(trial ? INTRO_INTERVAL : defaultInterval);
 
   return (
     <div className="space-y-5">
@@ -56,10 +56,10 @@ export function PlanPicker({
           const per = INTERVALS[interval];
           const featured = id === "growth";
           const key = `${id}-${interval}`;
-          const free = trial && id === TRIAL_PLAN;
+          const free = trial && id === INTRO_PLAN && interval === INTRO_INTERVAL;
           const button = (
             <span className={`${featured ? "btn-gold" : "btn-primary"} mt-auto w-full`}>
-              {busy === key ? "Opening checkout…" : free ? "Start free month" : `${cta} ${p.name}`}
+              {busy === key ? "Opening checkout…" : free ? "Start Starter · 2nd month free" : `${cta} ${p.name}`}
             </span>
           );
           return (
@@ -80,7 +80,7 @@ export function PlanPicker({
               </p>
               {free && (
                 <p className="-mt-1 rounded-lg bg-gold-soft px-3 py-2 text-xs text-ink">
-                  <b>First {TRIAL_DAYS} days free</b> with {TRIAL_VIDEOS} video included. Card required; cancel before day {TRIAL_DAYS} and you won&apos;t be charged. Canceling during the free month ends it right away, and the free video can&apos;t be downloaded or shared unless you start a plan.
+                  <b>Your second month is free.</b> Pay {money(p.price.month)} today and the next month is on us, with {p.videosPerMonth} videos each month. Cancel anytime.
                 </p>
               )}
               <ul className="space-y-1.5 text-sm text-ink-soft">

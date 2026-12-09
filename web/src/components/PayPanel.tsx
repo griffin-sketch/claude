@@ -99,7 +99,7 @@ export function PayPanel({
       ) : (
         <div className="mt-6">
           <p className="mb-4 text-sm font-semibold">
-            {billing.trial_used ? "Pick a plan." : "Try Starter free for 30 days, or pick a plan."} This listing uses your first video.
+            {billing.trial_used ? "Pick a plan." : "Start Starter monthly and your second month is free, or pick a plan."} This listing uses your first video.
           </p>
           <PlanPicker
             trial={!billing.trial_used}

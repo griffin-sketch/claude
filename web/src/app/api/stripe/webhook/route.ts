@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { admin, stripe } from "@/lib/server";
-import { grant, isInterval, isPlan, LEGACY_MONTHLY, TRIAL_STAGING, TRIAL_VIDEOS } from "@/lib/plans";
+import { grant, INTRO_COUPON, isInterval, isPlan, LEGACY_MONTHLY, TRIAL_STAGING, TRIAL_VIDEOS } from "@/lib/plans";
 
 /**
  * Stripe → app. Set up in Stripe → Developers → Webhooks with this URL:
@@ -81,11 +81,28 @@ async function onCheckout(session: Stripe.Checkout.Session) {
     const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
     const sub = await stripe().subscriptions.retrieve(subId);
     await applyPlan(userId, sub, typeof session.customer === "string" ? session.customer : session.customer?.id);
+    if (sub.metadata?.intro === "1") {
+      await db.from("profiles").update({ trial_used: true }).eq("id", userId);
+      await secondMonthFree(sub);
+    }
     // A referred friend's first plan payment: both of them get a free video (once). A free month isn't a
     // payment yet, so that waits for the first paid renewal (below).
     if (sub.status !== "trialing") await db.rpc("reward_referral", { p_referred: userId });
     if (listingId) await db.rpc("use_credit", { p_listing: listingId, p_user: userId });
   }
+}
+
+/** Intro offer: a once-only 100% coupon on the subscription, so the first renewal (month two) costs $0. */
+async function secondMonthFree(sub: Stripe.Subscription) {
+  const s = stripe();
+  const has = (sub as unknown as { discounts?: unknown[] }).discounts?.length;
+  if (has) return; // Stripe may deliver the event twice
+  try {
+    await s.coupons.retrieve(INTRO_COUPON);
+  } catch {
+    await s.coupons.create({ id: INTRO_COUPON, percent_off: 100, duration: "once", name: "Second month free" }).catch(() => {});
+  }
+  await s.subscriptions.update(sub.id, { discounts: [{ coupon: INTRO_COUPON }] });
 }
 
 /** Which plan a subscription is, from the metadata we set at checkout. Old $80/month subscriptions have none. */
