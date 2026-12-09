@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { AiEdit } from "@/components/AiEdit";
 import { AgentLeads } from "@/components/AgentLeads";
+import { CustomRequests } from "@/components/CustomRequests";
 import type { User } from "@supabase/supabase-js";
 import { STATUS_LABEL, type ListingStatus } from "@/lib/types";
 
@@ -49,8 +50,10 @@ function Admin({ user }: { user: User }) {
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const [tab, setTab] = useState<"listings" | "accounts" | "agent" | "edit">(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "agent" ? "agent" : "listings");
+  const [tab, setTab] = useState<"listings" | "accounts" | "agent" | "custom" | "edit">(() => {
+    const t = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
+    return t === "agent" || t === "custom" ? t : "listings";
+  });
   const close = useCallback(() => setOpen(null), []);
 
   const load = () => api<Data>("/api/admin").then(setData).catch((e) => setError(e.message));
@@ -122,14 +125,14 @@ function Admin({ user }: { user: User }) {
         ))}
       </div>
       <div className="flex gap-2" role="tablist">
-        {(["listings", "accounts", "agent", "edit"] as const).map((k) => (
+        {(["listings", "accounts", "agent", "custom", "edit"] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === k ? "bg-ink text-white" : "bg-surface text-ink-soft ring-1 ring-line hover:text-ink"}`}>
-            {k === "listings" ? `Listings · ${t.listings}` : k === "accounts" ? `Accounts · ${t.users}` : k === "agent" ? "Reply agent" : "AI photo edit"}
+            {k === "listings" ? `Listings · ${t.listings}` : k === "accounts" ? `Accounts · ${t.users}` : k === "agent" ? "Reply agent" : k === "custom" ? "Custom requests" : "AI photo edit"}
           </button>
         ))}
       </div>
-      {tab === "edit" ? <AiEdit user={user} /> : tab === "agent" ? <AgentLeads /> : tab === "accounts" ? <Accounts list={data.accounts ?? []} /> : <>
+      {tab === "edit" ? <AiEdit user={user} /> : tab === "custom" ? <CustomRequests /> : tab === "agent" ? <AgentLeads /> : tab === "accounts" ? <Accounts list={data.accounts ?? []} /> : <>
       <div className="flex flex-wrap items-center gap-2">
         {chips.map((c) => (
           <button key={c} onClick={() => setFilter(c)}
