@@ -1495,11 +1495,11 @@ function MusicPicker({ listing, user, disabled, onSave }: {
 
 /** A private link the realtor or photographer sends to a client: they watch and download, no account needed. */
 function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<Listing>) => Promise<void> | void }) {
-  const [copied, setCopied] = useState<"" | "share" | "demo">("");
+  const [copied, setCopied] = useState<"" | "share" | "demo" | "watch">("");
   // Tourvo's own account can also copy a public demo link (no sign-in, watch only) to show prospects.
   const owner = useMaxPhotos() >= OWNER_MAX_PHOTOS;
   const url = listing.share_token && typeof window !== "undefined" ? `${window.location.origin}/share/${listing.share_token}` : "";
-  async function make(kind: "share" | "demo") {
+  async function make(kind: "share" | "demo" | "watch") {
     const token = listing.share_token ?? crypto.randomUUID();
     if (!listing.share_token) await onSave({ share_token: token });
     const link = `${window.location.origin}/${kind}/${token}`;
@@ -1515,6 +1515,9 @@ function ShareLink({ listing, onSave }: { listing: Listing; onSave: (p: Partial<
     <div className="flex flex-wrap items-center gap-2">
       <button onClick={() => make("share")} className="btn-primary">
         {copied === "share" ? "Link copied" : listing.share_token ? "Copy client link" : "Share with client"}
+      </button>
+      <button onClick={() => make("watch")} className="btn-ghost" title="Public link to just the landscape walkthrough, no sign-in">
+        {copied === "watch" ? "Walkthrough link copied" : "Copy walkthrough link"}
       </button>
       {owner && (
         <button onClick={() => make("demo")} className="btn-ghost" title="Public sample anyone can watch, no sign-in or downloads">
