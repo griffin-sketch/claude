@@ -9,6 +9,11 @@ export async function alertOwner(title: string, message: string, link: string) {
   await Promise.allSettled([push(title, message, link), mail(title, message, link)]);
 }
 
+/** Same, but personal details (names, phone numbers) go only in the email, never through the public push. */
+export async function alertOwnerDetails(title: string, pushMessage: string, emailMessage: string, link: string) {
+  await Promise.allSettled([push(title, pushMessage, link), mail(title, emailMessage, link)]);
+}
+
 async function push(title: string, message: string, click: string) {
   const topic = process.env.NTFY_TOPIC?.trim();
   if (!topic) return;
@@ -32,7 +37,7 @@ async function mail(title: string, message: string, link: string) {
       to: [to],
       subject: title,
       html: `<p style="font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6">${esc(message).replace(/\n/g, "<br>")}</p>
-<p><a href="${link}" style="font-family:Helvetica,Arial,sans-serif;color:#C4553A;font-weight:700">Open the agent page</a></p>`,
+<p><a href="${link}" style="font-family:Helvetica,Arial,sans-serif;color:#C4553A;font-weight:700">Open Tourvo</a></p>`,
     }),
   });
 }

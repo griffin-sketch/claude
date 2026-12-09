@@ -109,6 +109,7 @@ export default function Home() {
             <a href="#effects" className="hidden hover:text-gold sm:inline">Effects</a>
             <a href="#photographers" className="hidden hover:text-gold lg:inline">Photographers</a>
             <a href="#pricing" className="hidden hover:text-gold sm:inline">Pricing</a>
+            <Link href="/custom" className="hidden hover:text-gold md:inline">Custom videos</Link>
             <Link href="/login" className="hover:text-gold">Sign in</Link>
             <Link href="/login" className="inline-flex min-h-10 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-white hover:bg-accent-deep sm:min-h-11 sm:px-5 sm:text-[15px]">
               Make a video
@@ -367,6 +368,13 @@ export default function Home() {
             <p className="text-lg text-ink-soft">Listing videos from $24 a month. Less than one hour of a videographer&apos;s time.</p>
           </div>
           <PlanPicker href="/login" cta="Start" />
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-white px-7 py-5">
+            <p className="text-[15px]">
+              <strong className="font-semibold">Custom video, made for you</strong>{" "}
+              <span className="text-ink-soft">· rather not make it yourself? I&apos;ll make it by hand. From $75, no subscription, see it before you pay</span>
+            </p>
+            <Link href="/custom" className="text-[15px] font-semibold text-ink underline underline-offset-4">Order one</Link>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-white px-7 py-5">
             <p className="text-[15px]">
               <strong className="font-semibold">Extra videos</strong>{" "}
