@@ -235,19 +235,23 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
-    ("21515 San Luis Pass", 1): ("The camera flies straight down toward the house marked with the pin and ends close on that "
-                                 "house. Never turn, travel along or fly down any other street. All doors, including the "
-                                 "garage door, stay fully closed for the entire clip.",
-                                 "turning onto another street, flying down a street, different house, garage door opening, "
-                                 "door opening, doors moving, "),
+    ("21515 San Luis Pass", 1): ("One smooth, continuous glide in a single straight line: the camera moves forward and "
+                                 "descends directly onto the house under the red pin, keeping that same house centered the "
+                                 "whole time, and arrives at the front of that house exactly as it looks in the final frame. "
+                                 "The camera never turns, never travels along a road and never passes or lands on any other "
+                                 "house. All doors, including the garage door, stay fully closed for the entire clip.",
+                                 "turning, banking, flying along a road, travelling down a street, street-level drive, "
+                                 "different house, neighboring house, garage door opening, door opening, doors moving, "),
     ("21515 San Luis Pass", 2): ("The camera pulls straight back and up away from the house, zooming out until the ocean view "
                                  "fills the frame. Never turn, travel along or fly down any other street.",
                                  "turning onto another street, flying down a street, different house, "),
     ("21515 San Luis Pass", 14): ("Show only what is in the photo. Do not add a pool or any new water.",
                                   "swimming pool, pool, new water, added water features, "),
+    ("21515 San Luis Pass", 3): ("A single small motorboat cruises steadily across the water at a moderate, natural pace with a gentle wake, not racing and not drifting; it stays on the water the whole time.", "speeding boat, racing boat, boat on land, boat flying, boat appearing from nowhere, "),
+    ("21515 San Luis Pass", 4): ("A single small motorboat cruises steadily across the water at a moderate, natural pace with a gentle wake, not racing and not drifting; it stays on the water the whole time.", "speeding boat, racing boat, boat on land, boat flying, boat appearing from nowhere, "),
     ("21515 San Luis Pass", 16): ("Stay on the pier and the water for the entire clip. Never transition, fade or cut "
-                                  "to another scene or any room.",
-                                  "transition, fade, dissolve, cut to another scene, interior, living room, indoor room, "
+                                  "to another scene or any room. A single small motorboat cruises steadily across the water at a moderate, natural pace with a gentle wake, not racing and not drifting; it stays on the water the whole time.",
+                                  "speeding boat, racing boat, boat on land, boat flying, boat appearing from nowhere, transition, fade, dissolve, cut to another scene, interior, living room, indoor room, "
                                   "sofa, furniture, "),
 }
 _note_cache = {}
