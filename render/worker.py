@@ -240,6 +240,9 @@ CLIP_NOTES = {
                                  "garage door, stay fully closed for the entire clip.",
                                  "turning onto another street, flying down a street, different house, garage door opening, "
                                  "door opening, doors moving, "),
+    ("21515 San Luis Pass", 2): ("The camera pulls straight back and up away from the house, zooming out until the ocean view "
+                                 "fills the frame. Never turn, travel along or fly down any other street.",
+                                 "turning onto another street, flying down a street, different house, "),
     ("21515 San Luis Pass", 14): ("Show only what is in the photo. Do not add a pool or any new water.",
                                   "swimming pool, pool, new water, added water features, "),
     ("21515 San Luis Pass", 16): ("Stay on the pier and the water for the entire clip. Never transition, fade or cut "
