@@ -235,8 +235,11 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
-    ("21515 San Luis Pass", 1): ("All doors, including the garage door, stay fully closed for the entire clip.",
-                                 "garage door opening, door opening, doors moving, "),
+    ("21515 San Luis Pass", 1): ("The camera flies straight down toward the house marked with the pin and ends close on that "
+                                 "house. Never turn, travel along or fly down any other street. All doors, including the "
+                                 "garage door, stay fully closed for the entire clip.",
+                                 "turning onto another street, flying down a street, different house, garage door opening, "
+                                 "door opening, doors moving, "),
     ("21515 San Luis Pass", 14): ("Show only what is in the photo. Do not add a pool or any new water.",
                                   "swimming pool, pool, new water, added water features, "),
     ("21515 San Luis Pass", 16): ("Stay on the pier and the water for the entire clip. Never transition, fade or cut "
