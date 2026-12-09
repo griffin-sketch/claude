@@ -232,6 +232,41 @@ def big_enough(path, out, short_side=720):
         return path
 
 
+# Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
+# Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
+CLIP_NOTES = {
+    ("21515 San Luis Pass", 1): ("All doors, including the garage door, stay fully closed for the entire clip.",
+                                 "garage door opening, door opening, doors moving, "),
+    ("21515 San Luis Pass", 14): ("Show only what is in the photo. Do not add a pool or any new water.",
+                                  "swimming pool, pool, new water, added water features, "),
+    ("21515 San Luis Pass", 16): ("Stay on the pier and the water for the entire clip. Never transition, fade or cut "
+                                  "to another scene or any room.",
+                                  "transition, fade, dissolve, cut to another scene, interior, living room, indoor room, "
+                                  "sofa, furniture, "),
+}
+_note_cache = {}
+
+
+def clip_note(shot):
+    lid = shot.get("listing_id")
+    if not lid:
+        return None
+    if lid not in _note_cache:
+        found = {}
+        try:
+            l = db_get("listings", id=f"eq.{lid}", select="address")
+            addr = (l[0].get("address") or "") if l else ""
+            rules = {n: v for (pre, n), v in CLIP_NOTES.items() if addr.startswith(pre)}
+            if rules:
+                order = [x["id"] for x in db_get("shots", listing_id=f"eq.{lid}", select="id,position", order="position")]
+                found = {order[n - 1]: v for n, v in rules.items() if n <= len(order)}
+        except Exception as e:
+            log(f"clip note lookup failed: {e}")
+            return None
+        _note_cache[lid] = found
+    return _note_cache[lid].get(shot["id"])
+
+
 def submit_clip(shot, index, user_id, orient="h"):
     """Download the photo, apply its effect, send it to fal.ai, and mark that orientation as generating.
     orient "h" = the 16:9 clip (review + MLS tour); "v" = a centered 9:16 clip for the vertical videos."""
@@ -272,6 +307,10 @@ def submit_clip(shot, index, user_id, orient="h"):
         body.setdefault("negative_prompt", am.NEGATIVE)
         if outside and fx in ("none", "reveal"):
             body["negative_prompt"] = am.EXT_NEGATIVE + body["negative_prompt"]
+        note = clip_note(shot)
+        if note:
+            body["prompt"] = f"{body['prompt']} {note[0]}"
+            body["negative_prompt"] = note[1] + body.get("negative_prompt", "")
         body["duration"] = str(CLIP_SECONDS)
         r = fal_call(f"https://queue.fal.run/{MODEL}", body)
     if orient == "v":
@@ -750,6 +789,36 @@ def one_time_branding():
     log("branding: Thomas Elmore end card + E mark saved, 2602 Falcon Knoll Ln rebuilding")
 
 
+def one_time_tara_fixes():
+    """2026-12-09: Tara Tanner's sample (21515 San Luis Pass Rd). Remake clip 1 (garage door opened), clip 14 (a pool
+    that isn't there) and clip 16 (pier faded into a living room), wide and tall, with the CLIP_NOTES above.
+    Runs once (marker row in ai_edits). Safe to delete after."""
+    if db_get("ai_edits", source_path="eq.tara-fix-1209", select="id"):
+        return
+    ls = db_get("listings", address="like.21515 San Luis Pass*", order="created_at.desc", select="id,user_id,status")
+    if not ls:
+        log("tara fix: listing not found yet")
+        return
+    l = ls[0]
+    shots = db_get("shots", listing_id=f"eq.{l['id']}", order="position")
+    if len(shots) < 16:
+        log(f"tara fix: only {len(shots)} clips")
+        return
+    for n in (1, 14, 16):
+        s = shots[n - 1]
+        patch = {"clip_status": "redo", "approved": False, "error": None}
+        if (s.get("vclip_status") or "none") != "none":
+            patch["vclip_status"] = "redo"
+        if n in (14, 16):
+            patch.update({"effect": "none", "end_photo_path": None})
+        log(f"tara fix: clip {n} ({s.get('label')}, effect {s.get('effect')}, move {s.get('move')}) -> remake")
+        db_patch("shots", {"id": s["id"]}, patch)
+    if l["status"] not in ("review", "generating"):
+        db_patch("listings", {"id": l["id"]}, {"status": "generating", "error": None})
+    db_insert("ai_edits", [{"user_id": l["user_id"], "source_path": "tara-fix-1209", "prompt": "tara clip fixes",
+                            "status": "done"}])
+
+
 def one_time_host_test():
     """2026-12-08 test (Tonia Hathaway OK'd it): put the realtor in the 1605 New Jersey Ave kitchen photo, speak a
     line in her cloned voice, and animate her talking. Writes the result links into an ai_edits row. Runs once."""
@@ -865,6 +934,11 @@ def main():
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_full_living error: {e}")
+    try:
+        one_time_tara_fixes()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_tara_fixes error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
