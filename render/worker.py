@@ -957,16 +957,6 @@ def main():
         traceback.print_exc()
         log(f"one_time_full_living error: {e}")
     try:
-        one_time_tara_fixes()
-    except Exception as e:
-        traceback.print_exc()
-        log(f"one_time_tara_fixes error: {e}")
-    try:
-        one_time_tara_fixes2()
-    except Exception as e:
-        traceback.print_exc()
-        log(f"one_time_tara_fixes2 error: {e}")
-    try:
         one_time_host_test()
     except Exception as e:
         traceback.print_exc()
