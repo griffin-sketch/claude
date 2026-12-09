@@ -470,7 +470,11 @@ def render_listing(l, extra=None):
                     if k:
                         shot["keep"] = round(k, 2)
                         log(f"  shot {s['position'] + 1} ({s.get('label') or 'untitled'}): trimmed to {k:.1f}s, the rest is dead space")
-                if s.get("keep"):   # cut by hand: only the first N seconds of this clip are used, in every video
+                if s.get("keep") and float(s["keep"]) >= 9.9:   # "play it all": no auto trim, hold the whole clip
+                    shot.pop("keep", None)
+                    shot["duration"] = max(shot["duration"], round(engine.probe_duration(p) - 0.1, 2))
+                    log(f"  shot {s['position'] + 1}: full clip, {shot['duration']:.1f}s")
+                elif s.get("keep"):   # cut by hand: only the first N seconds of this clip are used, in every video
                     shot["keep"] = round(min(float(s["keep"]), shot.get("keep") or 99), 2)
                     log(f"  shot {s['position'] + 1}: cut to its first {shot['keep']:.1f}s")
                 cv = am.parse_custom(s.get("move"))   # digital drift follows the AI camera
@@ -794,6 +798,28 @@ def one_time_host_test():
         db_patch("ai_edits", {"id": rid}, {"status": "failed", "error": str(e)[:400]})
 
 
+def one_time_full_living():
+    """2026-12-08: on the Holiday-look video just made, the living room clip got cut short by the auto trim.
+    Mark it to play in full and rebuild (new version). Only acts if exactly one Holiday listing was rendered
+    in the last 4 hours. Runs once per worker start; skips if already done. Safe to delete after."""
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 4 * 3600))
+    recent = {r["listing_id"] for r in db_get("renders", created_at=f"gt.{since}", select="listing_id")}
+    hol = [l for l in db_get("listings", template="eq.11", status="eq.done", select="id,address,user_id")
+           if l["id"] in recent]
+    if len(hol) != 1:
+        log(f"full living: {len(hol)} recent Holiday listings, not guessing")
+        return
+    l = hol[0]
+    living = [s for s in db_get("shots", listing_id=f"eq.{l['id']}", select="id,position,label,keep")
+              if "living" in (s.get("label") or "").lower()]
+    if not living or all((s.get("keep") or 0) >= 9.9 for s in living):
+        return
+    for s in living:
+        db_patch("shots", {"id": s["id"]}, {"keep": 10})
+    db_patch("listings", {"id": l["id"]}, {"status": "rendering", "error": None})
+    log(f"full living: {l['address']}: {', '.join(s['label'] for s in living)} now plays in full, rebuilding")
+
+
 _branding_done = False
 
 
@@ -834,6 +860,11 @@ def main():
         one_time_extras()
     except Exception as e:
         log(f"one_time_extras error: {e}")
+    try:
+        one_time_full_living()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_full_living error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
