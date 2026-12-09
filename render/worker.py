@@ -597,6 +597,8 @@ def render_listing(l, extra=None):
         ver = max([int(r.get("version") or 1) for r in prev] or [0]) + 1
         made = []
         pack = reels.build_pack(job, l)
+        if (l.get("reel_shots") or {}).get("tour_only"):   # client paid for the walkthrough only: no Reel pack
+            pack = [item for item in pack if item["kind"] == "tour"]
         if extra:   # one extra walkthrough with a custom opening headline; the closing card keeps the address
             ver -= 1
             pack = [dict(item, kind=extra["kind"], job=dict(item["job"], headline=extra["headline"], outro_headline=l["address"]))
