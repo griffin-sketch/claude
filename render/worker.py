@@ -616,6 +616,8 @@ def render_listing(l, extra=None):
         for n, item in enumerate(pack, 1):
             kind, fmt = item["kind"], item["fmt"]
             j = item["job"]
+            if kind != "tour" and not extra:   # a paid length is for the walkthrough; Reels keep their own lengths
+                j = {k: v for k, v in j.items() if k not in ("min_seconds", "max_seconds")}
             if fmt == "9:16":   # true vertical clips where we have them; elsewhere crop the wide clip around the realtor's frame
                 j = dict(j, shots=[dict(sh, path=vpath[sh["path"]], focus=None, crop=None) if sh["path"] in vpath else sh for sh in j["shots"]])
             else:               # the wide videos always show the whole frame
