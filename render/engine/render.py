@@ -1501,6 +1501,18 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
     no_text = bool(job.get("no_text"))   # the realtor wants only the home on screen: no title, room names or end card
     outro_mode = job.get("outro", "branded")
     outro_f = int(5.0 * FPS) if outro_mode in ("branded", "simple") and not no_text else 0
+    if outro_f and job.get("max_seconds"):   # a paid length cap: trim every shot evenly so body + end card fits
+        allowed = int(round(float(job["max_seconds"]) * FPS)) - outro_f
+        if body_f > allowed and segs:
+            cut = -(-(body_f - allowed) // len(segs))
+            xf_ = int(XF * FPS)
+            f = 0
+            for sg in segs:
+                sg["n"] = max(int(1.2 * FPS), sg["n"] - cut)
+                sg["dur"] = sg["n"] / FPS
+                sg["f0"] = f
+                f += sg["n"] - xf_
+            body_f = segs[-1]["f0"] + segs[-1]["n"]
     if outro_f and job.get("min_seconds"):   # a paid length (e.g. 30s): the end card holds until the video reaches it
         outro_f = max(outro_f, int(round(float(job["min_seconds"]) * FPS)) - body_f)
     total_f = body_f + outro_f
