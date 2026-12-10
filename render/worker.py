@@ -273,6 +273,12 @@ CLIP_NOTES = {
                               "front door stays closed the entire time.",
                               "going through the door, entering the house, moving toward the door, door opening, interior, "
                               "hallway, foyer, ", 0.8),
+    ("1080 Kewannee", 7): ("The camera rises smoothly up and back from the screened pool enclosure in one continuous drone "
+                           "move, climbing high above the backyard and pulling away from the house until it is far above "
+                           "the neighborhood, looking back at the home with the lake on the horizon exactly as in the final "
+                           "frame. It never goes into the house or any room.",
+                           "interior, room, indoor, living room, going inside, entering the house, door opening, new pool, "
+                           "extra pool, ", 0.8),
     ("2015 Veal", 1): ("The camera rises straight up from in front of the house in one smooth, continuous vertical "
                        "ascent, tilting down as it climbs, until it is directly above the property looking down exactly "
                        "as in the final frame. It stays outside the entire time: it never moves toward the house, never "
