@@ -1504,7 +1504,7 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
     if outro_f and job.get("max_seconds"):   # a paid length cap: trim every shot evenly so body + end card fits
         allowed = int(round(float(job["max_seconds"]) * FPS)) - outro_f
         # shots marked "play the whole clip" (keep >= 9.9) are never cut; the others share the trim
-        trimmable = [sg for sg in segs if float(sg["shot"].get("keep") or 0) < 9.9] or segs
+        trimmable = [sg for sg in segs if not sg["shot"].get("full")] or segs
         if body_f > allowed and segs:
             cut = -(-(body_f - allowed) // len(trimmable))
             xf_ = int(XF * FPS)

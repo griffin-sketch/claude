@@ -584,7 +584,7 @@ def render_listing(l, extra=None):
                         shot["keep"] = round(k, 2)
                         log(f"  shot {s['position'] + 1} ({s.get('label') or 'untitled'}): trimmed to {k:.1f}s, the rest is dead space")
                 if s.get("keep") and float(s["keep"]) >= 9.9:   # "play it all": no auto trim, hold the whole clip
-                    shot.pop("keep", None)
+                    shot.pop("keep", None); shot["full"] = True   # the paid-length trim leaves it whole too
                     shot["duration"] = max(shot["duration"], round(engine.probe_duration(p) - 0.1, 2))
                     log(f"  shot {s['position'] + 1}: full clip, {shot['duration']:.1f}s")
                 elif s.get("keep"):   # cut by hand: only the first N seconds of this clip are used, in every video
