@@ -261,6 +261,12 @@ CLIP_NOTES = {
                               "front door stays closed the entire time.",
                               "going through the door, entering the house, moving toward the door, door opening, interior, "
                               "hallway, foyer, ", 0.8),
+    ("32451 Violet Dancer", 1): ("The camera starts close on the front door and pulls straight back, away from the house, in one "
+                              "smooth continuous move, until the whole front of the house is in view exactly as in the final "
+                              "frame. The camera never moves toward the door, never goes through the door or inside, and the "
+                              "front door stays closed the entire time.",
+                              "going through the door, entering the house, moving toward the door, door opening, interior, "
+                              "hallway, foyer, ", 0.8),
 }
 _note_cache = {}
 
