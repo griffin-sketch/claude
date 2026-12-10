@@ -666,6 +666,15 @@ def render_listing(l, extra=None):
         return len(made)
 
 
+STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed by staging id
+    "92ab371b-b6b4-47b0-85e3-e3166779691d": (
+        "Placement: do not put the bed or any furniture in front of the windows or the bay of windows. Place the bed "
+        "diagonally, angled across the corner, with its headboard against the empty solid wall section (the wall with no "
+        "windows), and the nightstands on either side of the headboard along that same wall. Keep every window "
+        "completely unobstructed."),
+}
+
+
 def step_stagings():
     """Staged photos: AI-stage each queued photo, save a clean full-size copy (sold) and a watermarked preview."""
     stale = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 600))
@@ -678,7 +687,7 @@ def step_stagings():
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 src = storage_get("photos", st["source_path"], os.path.join(tmp, "src"))
-                res = effects.run(staging.PHOTO_MODEL, {"prompt": staging.prompt(st["style"], st["room"]),
+                res = effects.run(staging.PHOTO_MODEL, {"prompt": staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else ""),
                                                         "image_urls": [effects.data_uri(src)], "num_images": 1,
                                                         "resolution": "2K", "output_format": "jpeg"}, timeout=300)
                 full = effects.fetch(res["images"][0]["url"], os.path.join(tmp, "full.jpg"))
