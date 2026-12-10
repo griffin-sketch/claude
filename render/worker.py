@@ -255,6 +255,12 @@ CLIP_NOTES = {
                                   "to another scene or any room. A single small motorboat cruises steadily across the water at a moderate, natural pace with a gentle wake, not racing and not drifting; it stays on the water the whole time.",
                                   "speeding boat, racing boat, boat on land, boat flying, boat appearing from nowhere, transition, fade, dissolve, cut to another scene, interior, living room, indoor room, "
                                   "sofa, furniture, "),
+    ("16018 Lower Lake", 1): ("The camera starts close on the front door and pulls straight back, away from the house, in one "
+                              "smooth continuous move, until the whole front of the house is in view exactly as in the final "
+                              "frame. The camera never moves toward the door, never goes through the door or inside, and the "
+                              "front door stays closed the entire time.",
+                              "going through the door, entering the house, moving toward the door, door opening, interior, "
+                              "hallway, foyer, ", 0.8),
 }
 _note_cache = {}
 
@@ -320,7 +326,10 @@ def submit_clip(shot, index, user_id, orient="h"):
         if outside and fx in ("none", "reveal"):
             body["negative_prompt"] = am.EXT_NEGATIVE + body["negative_prompt"]
         note = clip_note(shot)
-        if note:
+        if note and fx == "frames":   # the stock frames wording walks room to room; the note describes this move instead
+            body["prompt"] = (f"{note[0]} One continuous, stable, photorealistic take with natural parallax, no cuts, "
+                              "no morphing. It ends exactly on the final frame.")
+        elif note:
             body["prompt"] = f"{body['prompt']} {note[0]}"
             body["negative_prompt"] = note[1] + body.get("negative_prompt", "")
             if len(note) > 2:   # follow this note more strictly
