@@ -34,6 +34,12 @@ def kind_of(shot, index):
     """'aerial', 'exterior' or 'interior' from the realtor's room label."""
     t = f"{shot.get('label') or ''} {shot.get('sub') or ''}".lower()
     if "aerial" in t or "drone" in t: return "aerial"
+    # a named room is inside even when its label mentions the outdoors ("Bedroom With Patio Door", "Living room, pool
+    # view"): treating those as exterior sent the camera out the glass door into a made-up backyard
+    if (re.search(r"\b(bed\w*|bath\w*|kitchen|living|family room|dining|foyer|office|den|loft|closet|laundry|suite|"
+                  r"game room|media room|theater|bonus room|study|nursery|pantry|primary|master)\b", t)
+            and not re.search(r"\b(outdoor|summer) (kitchen|living|dining)\b", t)):
+        return "interior"
     # whole words, so "Tile backsplash" or "Lots of light" in a kitchen's detail line doesn't count as outside
     if re.search(r"\b(exterior|front|yard|backyard|pool|patio|street|curb|lot|outside|outdoors?|porch|lanai|deck|garden|lawn|"
                  r"driveway|fa[cç]ade|elevation|landscap\w*|courtyard|acres?|pasture|dock|waterfront)\b", t):
