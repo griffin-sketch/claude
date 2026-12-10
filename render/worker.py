@@ -509,6 +509,24 @@ def step_render():
             notify.failed(user_email(l["user_id"]), l, "the final video could not be built")
 
 
+def step_mls_add():
+    """A finished listing flagged reel_shots.mls_add gets its unbranded MLS walkthrough added to the latest version
+    (no new version, no new AI clips); the flag is cleared either way so it never repeats."""
+    for l in db_get("listings", status="eq.done", reel_shots='cs.{"mls_add":true}'):
+        rs = dict(l.get("reel_shots") or {}); rs.pop("mls_add", None)
+        db_patch("listings", {"id": l["id"]}, {"reel_shots": rs})
+        log(f"listing {l['id'][:8]} adding the MLS version")
+        try:
+            render_listing(l, extra={"mls_only": True})
+            post = list(l.get("post_to") or [])
+            if "mls" not in post:
+                db_patch("listings", {"id": l["id"]}, {"post_to": post + ["mls"]})
+            log(f"listing {l['id'][:8]} MLS version added")
+        except Exception as e:
+            traceback.print_exc()
+            log(f"listing {l['id'][:8]} MLS add failed: {e}")
+
+
 def render_listing(l, extra=None):
     """extra: {"kind", "headline"} builds just one more full walkthrough with that headline on the opening
     shot and adds it to the latest version, next to the original (which stays as it was)."""
@@ -618,7 +636,10 @@ def render_listing(l, extra=None):
         pack = reels.build_pack(job, l)
         if (l.get("reel_shots") or {}).get("tour_only"):   # client paid for the walkthrough only: no Reel pack
             pack = [item for item in pack if item["kind"] == "tour"]
-        if extra:   # one extra walkthrough with a custom opening headline; the closing card keeps the address
+        if extra and extra.get("mls_only"):   # just the unbranded MLS walkthrough, added to the latest version
+            ver -= 1
+            pack = []
+        elif extra:   # one extra walkthrough with a custom opening headline; the closing card keeps the address
             ver -= 1
             pack = [dict(item, kind=extra["kind"], job=dict(item["job"], headline=extra["headline"], outro_headline=l["address"]))
                     for item in pack if item["kind"] == "tour"]
@@ -660,7 +681,7 @@ def render_listing(l, extra=None):
             path = f"{l['user_id']}/{l['id']}/v{ver}/{name}.mp4"
             storage_put("videos", path, out)
             made.append({"listing_id": l["id"], "format": fmt, "kind": kind, "video_path": path, "version": ver})
-        if "mls" in (l.get("post_to") or []) and not extra:
+        if ("mls" in (l.get("post_to") or []) and not extra) or (extra and extra.get("mls_only")):
             # MLS rules (e.g. NTREIS): no agent or office name, photo, logo or phone, and no branding at all.
             # Same clips, so no new AI cost: just the walkthrough without the outro card or any logos.
             j = dict(job, outro="none", agent={"name": "", "title": "", "brokerage": "", "phone": ""},
@@ -1000,7 +1021,7 @@ def main():
         traceback.print_exc()
         log(f"one_time_extras error: {e}")
     while True:
-        for step in (step_queued, step_redo, step_vredo, step_poll, step_to_review, step_stagings, step_ai_edits, step_render, step_agent, step_branding):
+        for step in (step_queued, step_redo, step_vredo, step_poll, step_to_review, step_stagings, step_ai_edits, step_render, step_mls_add, step_agent, step_branding):
             try:
                 step()
             except Exception as e:
