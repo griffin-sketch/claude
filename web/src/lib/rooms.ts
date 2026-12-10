@@ -117,8 +117,8 @@ function clean(s: string, max: number) {
 /** The photo, shrunk to a size the AI reads quickly. */
 async function photo(db: ReturnType<typeof admin>, path: string): Promise<{ type: "image/jpeg" | "image/png" | "image/webp"; data: string } | null> {
   try {
-    let blob = (await db.storage.from("photos").download(path, { transform: { width: 1024, height: 1024, resize: "contain", quality: 70 } })).data;
-    if (!blob) blob = (await db.storage.from("photos").download(path)).data;
+    // Plain download + local resize: Supabase image transformations are a capped, billed quota.
+    const blob = (await db.storage.from("photos").download(path)).data;
     if (!blob) return null;
     let buf = Buffer.from(await blob.arrayBuffer());
     let type = (blob.type || "image/jpeg") as string;
