@@ -15,7 +15,7 @@ Environment variables (set in Railway -> Variables):
   FAL_KEY                     secret; fal.ai API key
   POLL_SECONDS                optional, default 10
 """
-import json, os, subprocess, sys, tempfile, time, traceback, urllib.parse
+import json, os, re, subprocess, sys, tempfile, time, traceback, urllib.parse
 import requests
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -337,6 +337,15 @@ def submit_clip(shot, index, user_id, orient="h"):
         body.setdefault("negative_prompt", am.NEGATIVE)
         if outside and fx in ("none", "reveal"):
             body["negative_prompt"] = am.EXT_NEGATIVE + body["negative_prompt"]
+        if not outside and fx in ("none", "reveal"):
+            # rooms (bedrooms worst of all) kept flying out a window or glass door into a made-up backyard
+            bed = re.search(r"\b(bed\w*|suite|primary|master|guest|nursery|kids?)\b",
+                            f"{shot.get('label') or ''} {shot.get('sub') or ''}".lower())
+            if bed and not chosen:   # auto move on a bedroom: no forward travel toward the windows
+                body["prompt"] = body["prompt"].replace(cam, am.MOVES["glide"] if orient == "v" else am.MOVES_BOLD["pan_left" if index % 2 else "pan_right"])
+            body["prompt"] += am.ROOM_GUARD + (am.BED_GUARD if bed else "")
+            body["negative_prompt"] = am.ROOM_NEGATIVE + body["negative_prompt"]
+            if bed: body["cfg_scale"] = max(body.get("cfg_scale", 0.5), 0.75)
         note = clip_note(shot)
         if note and fx == "frames":   # the stock frames wording walks room to room; the note describes this move instead
             body["prompt"] = (f"{note[0]} One continuous, stable, photorealistic take with natural parallax, no cuts, "

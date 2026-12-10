@@ -82,6 +82,15 @@ EXT_NEGATIVE = ("camera entering the house, going through the door, flying throu
 EXT_BOOST = (" IMPORTANT: the camera must move clearly and continuously for the entire clip, staying outside the house the "
              "whole time. Never hold still and never enter the house.")
 
+# Inside rooms: the model loves to push out a window or a glass door and invent a backyard that isn't there.
+ROOM_GUARD = (" The camera stays inside this room for the entire clip. It never passes through or approaches a window, "
+              "glass door, sliding door or doorway, every door stays closed, and the view never leaves the room or "
+              "reveals a backyard, yard, patio, pool or any space that isn't visible in the photo.")
+BED_GUARD = (" This is a bedroom: the camera keeps the same distance from the windows the whole time, the windows and "
+             "curtains stay exactly as they are, and only the bedroom itself is ever shown.")
+ROOM_NEGATIVE = ("going through the window, flying out the window, passing through a door, door opening, sliding door "
+                 "opening, exiting the room, backyard, yard, lawn, patio, pool, outdoor scene, new room, hallway, ")
+
 KEYWORDS = [  # label keyword -> default move
     (("front", "exterior", "curb", "aerial", "drone", "street", "facade", "elevation"), "rise"),
     (("pool", "yard", "patio", "backyard", "view", "outdoor", "deck", "garden"), "push"),  # forward move, not side-to-side
