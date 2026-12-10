@@ -267,6 +267,12 @@ CLIP_NOTES = {
                               "front door stays closed the entire time.",
                               "going through the door, entering the house, moving toward the door, door opening, interior, "
                               "hallway, foyer, ", 0.8),
+    ("12372 Folklore", 1): ("The camera starts close on the front door and pulls straight back, away from the house, in one "
+                              "smooth continuous move, until the whole front of the house is in view exactly as in the final "
+                              "frame. The camera never moves toward the door, never goes through the door or inside, and the "
+                              "front door stays closed the entire time.",
+                              "going through the door, entering the house, moving toward the door, door opening, interior, "
+                              "hallway, foyer, ", 0.8),
     ("2015 Veal", 1): ("The camera rises straight up from in front of the house in one smooth, continuous vertical "
                        "ascent, tilting down as it climbs, until it is directly above the property looking down exactly "
                        "as in the final frame. It stays outside the entire time: it never moves toward the house, never "
@@ -341,8 +347,8 @@ def submit_clip(shot, index, user_id, orient="h"):
             # rooms (bedrooms worst of all) kept flying out a window or glass door into a made-up backyard
             bed = re.search(r"\b(bed\w*|suite|primary|master|guest|nursery|kids?)\b",
                             f"{shot.get('label') or ''} {shot.get('sub') or ''}".lower())
-            if bed and not chosen:   # auto move on a bedroom: no forward travel toward the windows
-                body["prompt"] = body["prompt"].replace(cam, am.MOVES["glide"] if orient == "v" else am.MOVES_BOLD["pan_left" if index % 2 else "pan_right"])
+            if bed and not chosen:   # auto move on a bedroom: circle the bed (the focus), no forward travel toward the windows
+                body["prompt"] = body["prompt"].replace(cam, am.BED_ORBIT_V if orient == "v" else am.BED_ORBIT)
             body["prompt"] += am.ROOM_GUARD + (am.BED_GUARD if bed else "")
             body["negative_prompt"] = am.ROOM_NEGATIVE + body["negative_prompt"]
             if bed: body["cfg_scale"] = max(body.get("cfg_scale", 0.5), 0.75)

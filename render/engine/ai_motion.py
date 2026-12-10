@@ -88,6 +88,9 @@ ROOM_GUARD = (" The camera stays inside this room for the entire clip. It never 
               "reveals a backyard, yard, patio, pool or any space that isn't visible in the photo.")
 BED_GUARD = (" This is a bedroom: the camera keeps the same distance from the windows the whole time, the windows and "
              "curtains stay exactly as they are, and only the bedroom itself is ever shown.")
+BED_ORBIT = ("The camera slowly orbits around the bed in a smooth, continuous arc, keeping the bed centered as the "
+             "main focus of the frame at the same distance the whole time, with gentle parallax across the room.")
+BED_ORBIT_V = ("The camera drifts in a slow, gentle arc around the bed, keeping the bed centered in frame.")
 ROOM_NEGATIVE = ("going through the window, flying out the window, passing through a door, door opening, sliding door "
                  "opening, exiting the room, backyard, yard, lawn, patio, pool, outdoor scene, new room, hallway, ")
 
