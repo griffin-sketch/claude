@@ -267,6 +267,12 @@ CLIP_NOTES = {
                               "front door stays closed the entire time.",
                               "going through the door, entering the house, moving toward the door, door opening, interior, "
                               "hallway, foyer, ", 0.8),
+    ("2015 Veal", 1): ("The camera rises straight up from in front of the house in one smooth, continuous vertical "
+                       "ascent, tilting down as it climbs, until it is directly above the property looking down exactly "
+                       "as in the final frame. It stays outside the entire time: it never moves toward the house, never "
+                       "goes through a door or window, and never shows any interior or any room.",
+                       "interior, room, indoor, hallway, living room, going inside, entering the house, flying through "
+                       "the door, door opening, window, ", 0.8),
 }
 _note_cache = {}
 
