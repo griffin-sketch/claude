@@ -811,6 +811,12 @@ STAGING_NOTES["b6349019-5b98-4cfb-a3bc-15f71dbfc4d4"] = STAGING_NOTES["7a50b5b6-
     "with blinds stay on the right wall, and the open empty floor in the back is where the living room furniture goes: "
     "the gray sofa against the back wall with the abstract art above it, the two wood-framed armchairs facing it, the "
     "wood coffee table on the woven rug, the lamp on a side table, plants in the corners.")
+# Changes to a photo that's already staged: new staging id -> (staging whose result gets edited, prompt).
+CHRISTMAS_TREE = 'Edit this photo of a staged living room. Replace the potted fiddle leaf fig tree that stands beside the window with a Christmas tree in that same spot: a full, natural-looking green fir about 7 feet tall, decorated with warm white lights and neutral ornaments in cream, white, gold and natural wood tones, with a simple woven or cream tree skirt and a few wrapped gifts in matching neutral paper at its base. The tree stands on the floor in front of the wall, beside the window, not blocking it. Everything else in the photo stays exactly the same: the same furniture, rug, art, lamps, other plants, walls, windows, floor, lighting, camera angle and framing. Photorealistic real estate photo.'
+STAGING_EDIT = {
+    "5cc201e9-cf69-47c9-ba1d-a6eb2479b20b": ("ad5931e1-edca-4e4c-9398-826bafe19258", CHRISTMAS_TREE),   # living room from the island
+    "31b18fff-1616-45dd-8d69-bb6697cbf54c": ("ddb417f6-c753-44bf-b80c-5332302e0960", CHRISTMAS_TREE),   # living room toward the kitchen
+}
 MATCH_PROMPT = ("Edit the FIRST image. The output must be the first image's exact photo: the same camera position, viewpoint, "
                 "framing, crop and aspect ratio, showing the same walls, doors, windows, stairs, counters and floor that are visible "
                 "in the first image, and nothing that isn't. Do NOT reproduce the second image's viewpoint or composition. "
@@ -835,6 +841,10 @@ def step_stagings():
             with tempfile.TemporaryDirectory() as tmp:
                 src = storage_get("photos", st["source_path"], os.path.join(tmp, "src"))
                 prompt = staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else "")
+                if st["id"] in STAGING_EDIT:   # a change to a photo that's already staged (add a tree, swap a piece)
+                    parent, prompt = STAGING_EDIT[st["id"]]
+                    pr = db_get("stagings", id=f"eq.{parent}")[0]
+                    src = storage_get("staged-full", pr["result_path"], os.path.join(tmp, "src"))
                 images = [effects.data_uri(src)]
                 ref = STAGING_MATCH.get(st["id"])
                 if ref:   # another angle of a room already staged: same furniture, same decor
