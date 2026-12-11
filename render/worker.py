@@ -1147,6 +1147,7 @@ def one_time_extras():
 # copied into the listing's photos, both clips are remade, and the listing goes back to clip review.
 PHOTO_SWAPS = {
     "35d73429-c198-4622-9b7d-1563ac766196": "9c600d2b-f0ef-4d05-ad17-8f7ba271f016",   # Leafy Willow #5, Christmas tree
+    "21555ce5-abd4-44f3-a624-d2f004a94cbd": "018d82e2-f1e3-4c4b-83ac-725887200bd3",   # Leafy Willow #3, matched to #5's layout
 }
 
 
