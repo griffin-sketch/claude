@@ -1139,7 +1139,6 @@ def one_time_extras():
 # Shots whose photo gets replaced by a staged photo (shot id -> staging id). Runs once per swap: the staged image is
 # copied into the listing's photos, both clips are remade, and the listing goes back to clip review.
 PHOTO_SWAPS = {
-    "21555ce5-abd4-44f3-a624-d2f004a94cbd": "7b2e3f4a-1c8d-4d66-8f32-8e4a1f6c9b22",   # Leafy Willow #3, Christmas tree
     "35d73429-c198-4622-9b7d-1563ac766196": "9c600d2b-f0ef-4d05-ad17-8f7ba271f016",   # Leafy Willow #5, Christmas tree
 }
 
