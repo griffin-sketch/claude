@@ -774,7 +774,9 @@ STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed b
 
 
 # Other angles of a room that's already staged, keyed by staging id -> the staging whose furniture they must match.
-STAGING_MATCH = {}
+STAGING_MATCH = {
+    "7a50b5b6-ca67-4e6f-8c40-33e371d78432": "ddb417f6-c753-44bf-b80c-5332302e0960",   # living room, 2nd angle (from the kitchen island)
+}
 MATCH_PROMPT = ("The first image is an empty room. The second image is the SAME room, already virtually staged, photographed "
                 "from a different angle. Virtually stage the first image with exactly the same furniture, rug, art, lamps, "
                 "plants and decor as the second image: identical pieces, colors, materials and styles, each placed where it "
