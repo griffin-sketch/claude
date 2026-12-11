@@ -197,8 +197,7 @@ function Admin({ user }: { user: User }) {
                   )}
                   {clientLinks[r.id] && (
                     <div className="mt-1.5 select-all break-all text-xs text-muted" data-client-links={r.id}>
-                      <div>Landscape: {clientLinks[r.id]}</div>
-                      <div>Vertical: {clientLinks[r.id]}&amp;f=9x16</div>
+                      <div>Landscape + vertical: {clientLinks[r.id]}</div>
                     </div>
                   )}
                   {r.mine && r.status === "done" && (
