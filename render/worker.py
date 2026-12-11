@@ -821,6 +821,9 @@ STAGING_EDIT = {
     "6a1d2f3e-0b7c-4c55-9e21-7d3f0e5b8a11": ("ddb417f6-c753-44bf-b80c-5332302e0960", 'Edit this photo of a staged living room. The ONLY change: the potted fiddle leaf fig tree standing on the left beside the window, between the wood console table and the white door, becomes a Christmas tree in that exact spot: a natural green fir about 7 feet tall, warm white lights, neutral ornaments in cream, white, gold and natural wood, a cream tree skirt and a few wrapped gifts in neutral paper. The sofa, all three armchairs, coffee table, rug, console table, succulents, lamp, side table, palm, art, kitchen, doors, walls, windows, floor, lighting, camera angle and framing all stay exactly the same. Nothing is removed. Photorealistic real estate photo.'),   # retry
     "7b2e3f4a-1c8d-4d66-8f32-8e4a1f6c9b22": ("ddb417f6-c753-44bf-b80c-5332302e0960", 'Edit this photo of a staged living room. The ONLY change: the potted fiddle leaf fig tree standing on the left beside the window, between the wood console table and the white door, becomes a Christmas tree in that exact spot: a natural green fir about 7 feet tall, warm white lights, neutral ornaments in cream, white, gold and natural wood, a cream tree skirt and a few wrapped gifts in neutral paper. The sofa, all three armchairs, coffee table, rug, console table, succulents, lamp, side table, palm, art, kitchen, doors, walls, windows, floor, lighting, camera angle and framing all stay exactly the same. Nothing is removed. Photorealistic real estate photo.'),   # retry
 }
+# Leafy Willow "Open Living Area" re-arranged to match the approved island view (client request).
+STAGING_EDIT["018d82e2-f1e3-4c4b-83ac-725887200bd3"] = ("photos:91ebe364-2cdc-46b5-a0f0-1a9d98e560f6/ef244740-0da8-4e50-8be1-9c147999258c/a3abc30b-228e-4674-975d-e6b2f2fa89dd.jpg", "The first image is a staged living room photographed from the back of the room looking toward the kitchen. The second image is the SAME living room photographed from the kitchen island looking toward the back of the room; the client approved the second image's furniture and layout. Edit the FIRST image so its furniture matches the second image exactly, keeping the first image's camera position, viewpoint, framing, walls, windows, doors, kitchen, floor and lighting unchanged. In the first image the window wall is on the LEFT and the staircase wall with the abstract art is on the RIGHT. Layout to match: the gray sofa stays against the right-hand wall under the abstract art with the lamp on the wood side table; the coffee table sits on the woven rug in front of the sofa; EXACTLY TWO armchairs, the same wood-framed cream armchairs as in the second image, sit side by side on the LEFT side of the rug near the windows, facing the sofa across the coffee table. Remove the third armchair in the lower right foreground entirely, and remove the two armchairs that now sit in the middle facing the camera. No Christmas tree anywhere in this image. Keep the wood console with succulents and the plants. Photorealistic real estate photo.")
+STAGING_MATCH["018d82e2-f1e3-4c4b-83ac-725887200bd3"] = "9c600d2b-f0ef-4d05-ad17-8f7ba271f016"
 MATCH_PROMPT = ("Edit the FIRST image. The output must be the first image's exact photo: the same camera position, viewpoint, "
                 "framing, crop and aspect ratio, showing the same walls, doors, windows, stairs, counters and floor that are visible "
                 "in the first image, and nothing that isn't. Do NOT reproduce the second image's viewpoint or composition. "
@@ -845,8 +848,11 @@ def step_stagings():
             with tempfile.TemporaryDirectory() as tmp:
                 if st["id"] in STAGING_EDIT:   # a change to a photo that's already staged (add a tree, swap a piece)
                     parent, prompt = STAGING_EDIT[st["id"]]
-                    pr = db_get("stagings", id=f"eq.{parent}")[0]
-                    src = storage_get("staged-full", pr["result_path"], os.path.join(tmp, "src"))
+                    if parent.startswith("photos:"):   # a listing photo rather than a staging result
+                        src = storage_get("photos", parent[7:], os.path.join(tmp, "src"))
+                    else:
+                        pr = db_get("stagings", id=f"eq.{parent}")[0]
+                        src = storage_get("staged-full", pr["result_path"], os.path.join(tmp, "src"))
                 else:
                     src = storage_get("photos", st["source_path"], os.path.join(tmp, "src"))
                     prompt = staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else "")
@@ -857,7 +863,8 @@ def step_stagings():
                     if r.get("result_path"):
                         refp = storage_get("staged-full", r["result_path"], os.path.join(tmp, "ref.jpg"))
                         images.append(effects.data_uri(refp))
-                        prompt = (MATCH_PROMPT + " " + (STAGING_NOTES.get(st["id"]) or "")).strip()
+                        if st["id"] not in STAGING_EDIT:
+                            prompt = (MATCH_PROMPT + " " + (STAGING_NOTES.get(st["id"]) or "")).strip()
                 res = effects.run(staging.PHOTO_MODEL, {"prompt": prompt,
                                                         "image_urls": images, "num_images": 1,
                                                         "resolution": "2K", "output_format": "jpeg"}, timeout=300)
