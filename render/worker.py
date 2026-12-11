@@ -285,6 +285,24 @@ CLIP_NOTES = {
                                  "ever shown.",
                                  "hallway, corridor, new room, doorway, walking through a door, moving forward, push in, "
                                  "extra room, stairs, ", 0.8),
+    ("14312 Leafy Willow", 4): ("The camera makes a slow, short sideways slide along the kitchen counters, stove and "
+                                "refrigerator, staying at the same distance the whole time. It does not move forward, it never "
+                                "goes toward or through any doorway or hall, and only the kitchen and the walls and doors "
+                                "exactly as they are in the photo are ever shown.",
+                                "hallway, corridor, new room, doorway, walking through a door, moving forward, push in, "
+                                "extra room, extra doors, ", 0.8),
+    ("14312 Leafy Willow", 13): ("Outdoor view of the community pond. The camera makes a slow, gentle sideways drift along "
+                                 "the pond, staying outside at the same height and distance the whole time. The pond, grass, "
+                                 "young trees and tree line stay exactly as in the photo; no buildings, rooms, walls, windows "
+                                 "or doorways ever appear.",
+                                 "room, interior, walls, window frame, doorway, building, house, indoor, reflection of a room, "
+                                 "transition, morphing, ", 0.8),
+    ("14312 Leafy Willow", 15): ("Exterior of the two-story house. The camera makes a slow, smooth push in toward the front "
+                                 "of the house from where it starts, ending well before the house; it stays outside the whole "
+                                 "time. The house, roof, windows, garage and fence stay exactly as in the photo: same "
+                                 "windows, same size, nothing added or changed.",
+                                 "new windows, changed facade, extra windows, interior, entering the house, morphing, "
+                                 "different house, ", 0.8),
     ("2015 Veal", 1): ("The camera rises straight up from in front of the house in one smooth, continuous vertical "
                        "ascent, tilting down as it climbs, until it is directly above the property looking down exactly "
                        "as in the final frame. It stays outside the entire time: it never moves toward the house, never "
