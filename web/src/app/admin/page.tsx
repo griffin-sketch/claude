@@ -79,6 +79,16 @@ function Admin({ user }: { user: User }) {
       setError((e as Error).message);
     }
   };
+  // a paid client's no-sign-in download links (landscape + vertical), shown under the listing to copy
+  const [clientLinks, setClientLinks] = useState<Record<string, string>>({});
+  const makeClientLinks = async (id: string) => {
+    try {
+      const r = await api<{ url: string }>("/api/admin", { downloadLink: id });
+      setClientLinks((prev) => ({ ...prev, [id]: r.url }));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   const setBranding = (id: string, value: boolean | null | "agent") =>
     api("/api/admin", { branding: { id, value } }).then(load).catch((e) => setError(e.message));
   useEffect(() => {
@@ -178,6 +188,18 @@ function Admin({ user }: { user: User }) {
                       title="Public sample anyone can watch: no sign-in, no downloads" onClick={() => copyDemo(r.id)}>
                       {demoCopied === r.id ? "Demo link copied" : "Copy demo link"}
                     </button>
+                  )}
+                  {r.status === "done" && (
+                    <button type="button" className="mt-1.5 block text-xs font-semibold text-ink underline underline-offset-2"
+                      title="Paid client: download the landscape and vertical videos, no sign-in" onClick={() => makeClientLinks(r.id)}>
+                      Client download links
+                    </button>
+                  )}
+                  {clientLinks[r.id] && (
+                    <div className="mt-1.5 select-all break-all text-xs text-muted" data-client-links={r.id}>
+                      <div>Landscape: {clientLinks[r.id]}</div>
+                      <div>Vertical: {clientLinks[r.id]}&amp;f=9x16</div>
+                    </div>
                   )}
                   {r.mine && r.status === "done" && (
                     <button type="button" className="mt-1.5 block text-xs font-semibold text-ink underline underline-offset-2"
