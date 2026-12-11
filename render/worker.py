@@ -315,6 +315,20 @@ def clip_note(shot):
     return _note_cache[lid].get(shot["id"])
 
 
+def fit_aspect(path, out, lo=0.45, hi=2.3):
+    """Center-crop a panorama or very tall image into a shape the video model accepts (0.4 to 2.5 wide:tall)."""
+    from PIL import Image
+    try:
+        im = Image.open(path); w, h = im.size; r = w / h
+        if lo <= r <= hi: return path
+        if r > hi: nw = int(h * 16 / 9); im = im.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
+        else: nh = int(w * 16 / 9); im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
+        im.convert("RGB").save(out, quality=95); log(f"  end photo {w}x{h} cropped to {im.size[0]}x{im.size[1]}")
+        return out
+    except Exception as e:
+        log(f"  fit_aspect skipped: {e}"); return path
+
+
 def submit_clip(shot, index, user_id, orient="h"):
     """Download the photo, apply its effect, send it to fal.ai, and mark that orientation as generating.
     orient "h" = the 16:9 clip (review + MLS tour); "v" = a centered 9:16 clip for the vertical videos."""
@@ -330,6 +344,7 @@ def submit_clip(shot, index, user_id, orient="h"):
             end_src = storage_get("photos", shot["end_photo_path"],
                                   os.path.join(tmp, "end" + os.path.splitext(shot["end_photo_path"])[1]))
             end_src = big_enough(end_src, os.path.join(tmp, "end-big.jpg"))
+            end_src = fit_aspect(end_src, os.path.join(tmp, "end-fit.jpg"))   # Kling refuses end frames past 2.5:1
             if orient == "v":
                 end_src = effects.make_vertical(end_src, kind, os.path.join(tmp, "end_vertical.jpg"))
         custom = am.parse_custom(shot.get("move"))
