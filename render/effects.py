@@ -107,6 +107,9 @@ def matched_pair(start, end, tmpdir, min_side=720):
     cropped to the start photo's shape, and both are scaled up if they're small."""
     a = ImageOps.exif_transpose(Image.open(start)).convert("RGB")
     b = ImageOps.exif_transpose(Image.open(end)).convert("RGB")
+    r = a.width / a.height   # Kling only takes frames between 0.4 and 2.5 wide:tall - trim a panorama or a very tall photo
+    if r > 2.3: a = ImageOps.fit(a, (int(a.height * 16 / 9), a.height), Image.LANCZOS)
+    elif r < 0.45: a = ImageOps.fit(a, (a.width, int(a.width * 16 / 9)), Image.LANCZOS)
     k = max(1.0, min_side / min(a.size))
     size = (int(a.width * k) // 2 * 2, int(a.height * k) // 2 * 2)
     a = a.resize(size, Image.LANCZOS)
