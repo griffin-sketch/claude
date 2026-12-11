@@ -733,6 +733,10 @@ def render_listing(l, extra=None):
 
 
 STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed by staging id
+    "181b3b06-f3e4-4c3d-b4e0-327f4409a337": (
+        "Placement: put the bed with its headboard flat against the LEFT wall of the room (the wall on the left side of "
+        "the photo), the bed extending out from that wall toward the right, with a nightstand on each side of the "
+        "headboard along the left wall. Nothing else blocks the windows or doors."),
     "92ab371b-b6b4-47b0-85e3-e3166779691d": (
         "Placement: do not put the bed or any furniture in front of the windows or the bay of windows. Place the bed "
         "diagonally, angled across the corner, with its headboard against the empty solid wall section (the wall with no "
