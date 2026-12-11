@@ -777,11 +777,20 @@ STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed b
 STAGING_MATCH = {
     "7a50b5b6-ca67-4e6f-8c40-33e371d78432": "ddb417f6-c753-44bf-b80c-5332302e0960",   # living room, 2nd angle (from the kitchen island)
 }
-MATCH_PROMPT = ("The first image is an empty room. The second image is the SAME room, already virtually staged, photographed "
-                "from a different angle. Virtually stage the first image with exactly the same furniture, rug, art, lamps, "
-                "plants and decor as the second image: identical pieces, colors, materials and styles, each placed where it "
-                "would be in the real room as seen from the first image's camera angle. Do not add, remove or swap any piece. "
-                "Keep the first image's walls, windows, doors, floors, ceiling, lighting and camera angle exactly as they are. "
+STAGING_NOTES["7a50b5b6-ca67-4e6f-8c40-33e371d78432"] = (
+    "In the first image the camera stands at the kitchen island looking toward the back of the living room: the white "
+    "island countertop and sink stay large in the lower-left foreground, the staircase stays on the left, the windows "
+    "with blinds stay on the right wall, and the open empty floor in the back is where the living room furniture goes: "
+    "the gray sofa against the back wall with the abstract art above it, the two wood-framed armchairs facing it, the "
+    "wood coffee table on the woven rug, the lamp on a side table, plants in the corners.")
+MATCH_PROMPT = ("Edit the FIRST image. The output must be the first image's exact photo: the same camera position, viewpoint, "
+                "framing, crop and aspect ratio, showing the same walls, doors, windows, stairs, counters and floor that are visible "
+                "in the first image, and nothing that isn't. Do NOT reproduce the second image's viewpoint or composition. "
+                "The second image is the same room, already virtually staged, photographed from a different spot: use it only as "
+                "the catalog of furniture. Place those same pieces (same sofa, chairs, coffee table, rug, art, lamps, side tables, "
+                "plants, decor; identical colors, materials and styles) into the first image's empty floor, arranged where they "
+                "would really sit in that room as seen from the first image's camera. Pieces that would be out of frame from "
+                "this viewpoint simply don't appear. Do not add, remove or swap any piece. Keep the original lighting. "
                 "Photorealistic real estate photo.")
 
 
