@@ -1136,6 +1136,34 @@ def one_time_extras():
         log(f"extra: done, {n} video(s) added")
 
 
+# Shots whose photo gets replaced by a staged photo (shot id -> staging id). Runs once per swap: the staged image is
+# copied into the listing's photos, both clips are remade, and the listing goes back to clip review.
+PHOTO_SWAPS = {
+    "21555ce5-abd4-44f3-a624-d2f004a94cbd": "7b2e3f4a-1c8d-4d66-8f32-8e4a1f6c9b22",   # Leafy Willow #3, Christmas tree
+    "35d73429-c198-4622-9b7d-1563ac766196": "9c600d2b-f0ef-4d05-ad17-8f7ba271f016",   # Leafy Willow #5, Christmas tree
+}
+
+
+def one_time_photo_swaps():
+    for shot_id, staging_id in PHOTO_SWAPS.items():
+        sh = db_get("shots", id=f"eq.{shot_id}")
+        st = db_get("stagings", id=f"eq.{staging_id}")
+        if not sh or not st or not st[0].get("result_path"):
+            continue
+        sh = sh[0]
+        l = db_get("listings", id=f"eq.{sh['listing_id']}")[0]
+        target = f"{l['user_id']}/{l['id']}/staged-{staging_id[:8]}.jpg"
+        if sh["photo_path"] == target:
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            img = storage_get("staged-full", st[0]["result_path"], os.path.join(tmp, "s.jpg"))
+            storage_put("photos", target, img, "image/jpeg")
+        db_patch("shots", {"id": shot_id}, {"photo_path": target, "clip_status": "redo", "vclip_status": "none",
+                                             "approved": False, "error": None})
+        db_patch("listings", {"id": l["id"]}, {"status": "generating", "error": None})
+        log(f"photo swap: shot {shot_id[:8]} -> staged {staging_id[:8]}, clips redone")
+
+
 def main():
     missing = [n for n, v in (("SUPABASE_URL", SB), ("SUPABASE_SERVICE_ROLE_KEY", KEY), ("FAL_KEY", FAL)) if not v]
     if missing:
@@ -1154,6 +1182,11 @@ def main():
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_full_living error: {e}")
+    try:
+        one_time_photo_swaps()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_photo_swaps error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
