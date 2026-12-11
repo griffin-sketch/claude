@@ -279,6 +279,12 @@ CLIP_NOTES = {
                            "frame. It never goes into the house or any room.",
                            "interior, room, indoor, living room, going inside, entering the house, door opening, new pool, "
                            "extra pool, ", 0.8),
+    ("32451 Violet Dancer", 5): ("The camera makes a slow, short sideways slide along the dining table, staying at the same "
+                                 "distance the whole time. It does not move forward, it never goes toward or through any doorway, "
+                                 "opening or hall, and only the dining area and the walls exactly as they are in the photo are "
+                                 "ever shown.",
+                                 "hallway, corridor, new room, doorway, walking through a door, moving forward, push in, "
+                                 "extra room, stairs, ", 0.8),
     ("2015 Veal", 1): ("The camera rises straight up from in front of the house in one smooth, continuous vertical "
                        "ascent, tilting down as it climbs, until it is directly above the property looking down exactly "
                        "as in the final frame. It stays outside the entire time: it never moves toward the house, never "
