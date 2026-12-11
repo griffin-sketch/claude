@@ -777,7 +777,8 @@ STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed b
 STAGING_MATCH = {
     "7a50b5b6-ca67-4e6f-8c40-33e371d78432": "ddb417f6-c753-44bf-b80c-5332302e0960",   # living room, 2nd angle (from the kitchen island)
 }
-STAGING_NOTES["7a50b5b6-ca67-4e6f-8c40-33e371d78432"] = (
+STAGING_MATCH["b6349019-5b98-4cfb-a3bc-15f71dbfc4d4"] = "ddb417f6-c753-44bf-b80c-5332302e0960"   # retry of the living room 2nd angle
+STAGING_NOTES["b6349019-5b98-4cfb-a3bc-15f71dbfc4d4"] = STAGING_NOTES["7a50b5b6-ca67-4e6f-8c40-33e371d78432"] = (
     "In the first image the camera stands at the kitchen island looking toward the back of the living room: the white "
     "island countertop and sink stay large in the lower-left foreground, the staircase stays on the left, the windows "
     "with blinds stay on the right wall, and the open empty floor in the back is where the living room furniture goes: "
