@@ -818,6 +818,7 @@ STAGING_EDIT = {
     "9c600d2b-f0ef-4d05-ad17-8f7ba271f016": ("ad5931e1-edca-4e4c-9398-826bafe19258", 'Edit this photo of a staged living room. The ONLY change: the small potted fiddle leaf fig tree standing in the far back corner by the window (behind and beyond the two armchairs, at the far end of the room) becomes a Christmas tree in that exact corner spot: a natural green fir about 7 feet tall, warm white lights, neutral ornaments in cream, white, gold and natural wood, a cream tree skirt and a few wrapped gifts in neutral paper. The tree stays back in the far corner, behind the armchairs. Both armchairs stay exactly where they are, fully visible and unchanged. The sofa, coffee table, rug, lamps, side table, art, kitchen island, stairs, walls, windows, floor, lighting, camera angle and framing all stay exactly the same. Nothing is removed. Photorealistic real estate photo.'),   # retry: keep the armchairs
     "31b18fff-1616-45dd-8d69-bb6697cbf54c": ("ddb417f6-c753-44bf-b80c-5332302e0960", CHRISTMAS_TREE),   # living room toward the kitchen
     "04fed22e-1a4b-4077-8fd9-3e95c02cf78c": ("ddb417f6-c753-44bf-b80c-5332302e0960", 'Edit this photo of a staged living room. The ONLY change: the potted fiddle leaf fig tree standing on the left beside the window, between the wood console table and the white door, becomes a Christmas tree in that exact spot: a natural green fir about 7 feet tall, warm white lights, neutral ornaments in cream, white, gold and natural wood, a cream tree skirt and a few wrapped gifts in neutral paper. The sofa, all three armchairs, coffee table, rug, console table, succulents, lamp, side table, palm, art, kitchen, doors, walls, windows, floor, lighting, camera angle and framing all stay exactly the same. Nothing is removed. Photorealistic real estate photo.'),   # retry
+    "6a1d2f3e-0b7c-4c55-9e21-7d3f0e5b8a11": ("ddb417f6-c753-44bf-b80c-5332302e0960", 'Edit this photo of a staged living room. The ONLY change: the potted fiddle leaf fig tree standing on the left beside the window, between the wood console table and the white door, becomes a Christmas tree in that exact spot: a natural green fir about 7 feet tall, warm white lights, neutral ornaments in cream, white, gold and natural wood, a cream tree skirt and a few wrapped gifts in neutral paper. The sofa, all three armchairs, coffee table, rug, console table, succulents, lamp, side table, palm, art, kitchen, doors, walls, windows, floor, lighting, camera angle and framing all stay exactly the same. Nothing is removed. Photorealistic real estate photo.'),   # retry
 }
 MATCH_PROMPT = ("Edit the FIRST image. The output must be the first image's exact photo: the same camera position, viewpoint, "
                 "framing, crop and aspect ratio, showing the same walls, doors, windows, stairs, counters and floor that are visible "
@@ -866,7 +867,8 @@ def step_stagings():
             db_patch("stagings", {"id": st["id"]}, {"status": "ready", "result_path": full_path, "preview_path": full_path})
         except Exception as e:
             log(f"  staging {st['id'][:8]} failed: {e}")
-            db_patch("stagings", {"id": st["id"]}, {"status": "failed", "error": "Staging didn't work this time. Try again."})
+            msg = f"edit failed: {e}"[:300] if st["id"] in STAGING_EDIT else "Staging didn't work this time. Try again."
+            db_patch("stagings", {"id": st["id"]}, {"status": "failed", "error": msg})
 
 
 EDIT_MODEL = "fal-ai/nano-banana-pro/edit"
