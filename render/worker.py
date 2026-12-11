@@ -777,6 +777,15 @@ STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed b
 STAGING_MATCH = {
     "7a50b5b6-ca67-4e6f-8c40-33e371d78432": "ddb417f6-c753-44bf-b80c-5332302e0960",   # living room, 2nd angle (from the kitchen island)
 }
+STAGING_MATCH["ad5931e1-edca-4e4c-9398-826bafe19258"] = "ddb417f6-c753-44bf-b80c-5332302e0960"   # living room 2nd angle, layout per Griffin
+STAGING_NOTES["ad5931e1-edca-4e4c-9398-826bafe19258"] = (
+    "In the first image the camera stands at the kitchen island looking toward the back of the living room: the white "
+    "island countertop and sink stay large in the lower-left foreground, the staircase stays on the left, the windows "
+    "with blinds stay on the right wall. LAYOUT: the gray sofa sits on the LEFT side of the living area, near the "
+    "staircase wall, facing right toward the windows. The wood coffee table sits on the woven rug in front of the sofa. "
+    "The two wood-framed armchairs sit side by side on the OPPOSITE side of the coffee table from the sofa, on the right "
+    "near the windows, facing the sofa across the table. The abstract art hangs on the wall above the sofa; the lamp "
+    "on a side table at the end of the sofa; plants in the corners. Same pieces as the second image, nothing added.")
 STAGING_MATCH["b6349019-5b98-4cfb-a3bc-15f71dbfc4d4"] = "ddb417f6-c753-44bf-b80c-5332302e0960"   # retry of the living room 2nd angle
 STAGING_NOTES["b6349019-5b98-4cfb-a3bc-15f71dbfc4d4"] = STAGING_NOTES["7a50b5b6-ca67-4e6f-8c40-33e371d78432"] = (
     "In the first image the camera stands at the kitchen island looking toward the back of the living room: the white "
