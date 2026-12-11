@@ -1449,7 +1449,16 @@ def build_timeline(job, base):
             avail = max(dur_src - start, 1.0) * FPS - 2          # source frames we can use
             n = int(min(d * FPS, avail / speed - (ramp_extra(r_in, r_out) if ramped else 0)))
             d = max(1.2, n / FPS)
-            segs.append(dict(kind="clip", path=path, start=start, dur=d, shot=s, r_in=r_in, r_out=r_out, speed=speed))
+            seg = dict(kind="clip", path=path, start=start, dur=d, shot=s, r_in=r_in, r_out=r_out, speed=speed)
+            if s.get("ramp_to"):   # speed ramp: the whole clip, start to finish, squeezed into ramp_to seconds -
+                n = max(int(1.2 * FPS), int(float(s["ramp_to"]) * FPS))   # fast at the start, easing to real speed at the end
+                S = max(n, avail - 1)
+                P = min(6.0, max(1.0, 1 + 3 * (S - n) / n))
+                pos = [0.0]
+                for k in range(n): pos.append(pos[-1] + 1 + (P - 1) * (1 - k / n) ** 2)
+                pos = [v * (S - 1) / pos[-1] for v in pos]
+                seg.update(dur=n / FPS, r_in=False, r_out=False, speed=1.0, ramp_curve=pos)
+            segs.append(seg)
         else:
             d = float(s.get("duration") or (5.2 if i == 0 else 3.8))
             segs.append(dict(kind="photo", path=path, dur=d, shot=s, r_in=r_in, r_out=r_out))
@@ -1546,6 +1555,7 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
         if i not in sources:
             sg = segs[i]
             curve = speed_curve(sg["n"], sg.get("r_in"), sg.get("r_out")) if (sg.get("r_in") or sg.get("r_out")) else None
+            if sg.get("ramp_curve") and len(sg["ramp_curve"]) == sg["n"] + 1: curve = sg["ramp_curve"]
             sp = sg.get("speed", 1.0)
             if sp != 1.0:
                 curve = [v * sp for v in (curve or range(sg["n"] + 1))]

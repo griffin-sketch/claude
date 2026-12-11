@@ -590,6 +590,11 @@ def render_listing(l, extra=None):
                 elif s.get("keep"):   # cut by hand: only the first N seconds of this clip are used, in every video
                     shot["keep"] = round(min(float(s["keep"]), shot.get("keep") or 99), 2)
                     log(f"  shot {s['position'] + 1}: cut to its first {shot['keep']:.1f}s")
+                ramp = ((l.get("reel_shots") or {}).get("ramp") or {}).get(str(s["position"]))
+                if ramp:   # speed ramp: play this whole clip, sped up at the start, in about `ramp` seconds
+                    shot.pop("keep", None); shot["full"] = True; shot["ramp_to"] = float(ramp)
+                    shot["duration"] = max(shot["duration"], round(engine.probe_duration(p) - 0.1, 2))
+                    log(f"  shot {s['position'] + 1}: speed ramp, whole clip in {float(ramp):.1f}s")
                 cv = am.parse_custom(s.get("move"))   # digital drift follows the AI camera
                 shot["drift_move"] = am.custom_drift(cv) if cv else DRIFT_FOR.get(am.pick_move(s, s["position"]), "push")
                 job_shots.append(shot)
