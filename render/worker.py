@@ -736,7 +736,9 @@ STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed b
     "181b3b06-f3e4-4c3d-b4e0-327f4409a337": (
         "Placement: put the bed with its headboard flat against the LEFT wall of the room (the wall on the left side of "
         "the photo), the bed extending out from that wall toward the right, with a nightstand on each side of the "
-        "headboard along the left wall. Nothing else blocks the windows or doors."),
+        "headboard along the left wall. Put the dresser directly in front of the foot of the bed, facing the bed, "
+        "out in the open floor. Nothing may stand in front of the sliding glass door: keep the whole sliding door and "
+        "the floor in front of it completely clear, and keep the windows unobstructed."),
     "92ab371b-b6b4-47b0-85e3-e3166779691d": (
         "Placement: do not put the bed or any furniture in front of the windows or the bay of windows. Place the bed "
         "diagonally, angled across the corner, with its headboard against the empty solid wall section (the wall with no "
