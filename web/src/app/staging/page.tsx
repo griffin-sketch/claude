@@ -270,6 +270,8 @@ function StagingStudio({ user }: { user: User }) {
                 <li key={r.id} className="card overflow-hidden p-3">
                   {r.status === "ready" && before && after ? (
                     <BeforeAfter before={before} after={after} beforeLabel="Before" afterLabel={r.style === "sunset" ? "Sunset" : "Staged"} alt="Room" />
+                  ) : r.status === "ready" && after ? (   // original photo gone (moved or replaced): show the staged one alone
+                    <img src={after} alt="Staged room" className="aspect-video w-full rounded-[14px] object-cover" />
                   ) : (
                     <div className="relative aspect-video overflow-hidden rounded-[14px] bg-line">
                       {before && <img src={before} alt="" className="h-full w-full object-cover opacity-70" />}
