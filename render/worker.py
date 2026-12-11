@@ -773,6 +773,16 @@ STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed b
 }
 
 
+# Other angles of a room that's already staged, keyed by staging id -> the staging whose furniture they must match.
+STAGING_MATCH = {}
+MATCH_PROMPT = ("The first image is an empty room. The second image is the SAME room, already virtually staged, photographed "
+                "from a different angle. Virtually stage the first image with exactly the same furniture, rug, art, lamps, "
+                "plants and decor as the second image: identical pieces, colors, materials and styles, each placed where it "
+                "would be in the real room as seen from the first image's camera angle. Do not add, remove or swap any piece. "
+                "Keep the first image's walls, windows, doors, floors, ceiling, lighting and camera angle exactly as they are. "
+                "Photorealistic real estate photo.")
+
+
 def step_stagings():
     """Staged photos: AI-stage each queued photo, save a clean full-size copy (sold) and a watermarked preview."""
     stale = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 600))
@@ -785,8 +795,17 @@ def step_stagings():
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 src = storage_get("photos", st["source_path"], os.path.join(tmp, "src"))
-                res = effects.run(staging.PHOTO_MODEL, {"prompt": staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else ""),
-                                                        "image_urls": [effects.data_uri(src)], "num_images": 1,
+                prompt = staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else "")
+                images = [effects.data_uri(src)]
+                ref = STAGING_MATCH.get(st["id"])
+                if ref:   # another angle of a room already staged: same furniture, same decor
+                    r = (db_get("stagings", id=f"eq.{ref}") or [{}])[0]
+                    if r.get("result_path"):
+                        refp = storage_get("staged-full", r["result_path"], os.path.join(tmp, "ref.jpg"))
+                        images.append(effects.data_uri(refp))
+                        prompt = (MATCH_PROMPT + " " + (STAGING_NOTES.get(st["id"]) or "")).strip()
+                res = effects.run(staging.PHOTO_MODEL, {"prompt": prompt,
+                                                        "image_urls": images, "num_images": 1,
                                                         "resolution": "2K", "output_format": "jpeg"}, timeout=300)
                 full = effects.fetch(res["images"][0]["url"], os.path.join(tmp, "full.jpg"))
                 prev = staging.preview(full, os.path.join(tmp, "prev.jpg"))
