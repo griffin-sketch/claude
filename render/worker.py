@@ -819,6 +819,7 @@ STAGING_EDIT = {
     "31b18fff-1616-45dd-8d69-bb6697cbf54c": ("ddb417f6-c753-44bf-b80c-5332302e0960", CHRISTMAS_TREE),   # living room toward the kitchen
     "04fed22e-1a4b-4077-8fd9-3e95c02cf78c": ("ddb417f6-c753-44bf-b80c-5332302e0960", 'Edit this photo of a staged living room. The ONLY change: the potted fiddle leaf fig tree standing on the left beside the window, between the wood console table and the white door, becomes a Christmas tree in that exact spot: a natural green fir about 7 feet tall, warm white lights, neutral ornaments in cream, white, gold and natural wood, a cream tree skirt and a few wrapped gifts in neutral paper. The sofa, all three armchairs, coffee table, rug, console table, succulents, lamp, side table, palm, art, kitchen, doors, walls, windows, floor, lighting, camera angle and framing all stay exactly the same. Nothing is removed. Photorealistic real estate photo.'),   # retry
     "6a1d2f3e-0b7c-4c55-9e21-7d3f0e5b8a11": ("ddb417f6-c753-44bf-b80c-5332302e0960", 'Edit this photo of a staged living room. The ONLY change: the potted fiddle leaf fig tree standing on the left beside the window, between the wood console table and the white door, becomes a Christmas tree in that exact spot: a natural green fir about 7 feet tall, warm white lights, neutral ornaments in cream, white, gold and natural wood, a cream tree skirt and a few wrapped gifts in neutral paper. The sofa, all three armchairs, coffee table, rug, console table, succulents, lamp, side table, palm, art, kitchen, doors, walls, windows, floor, lighting, camera angle and framing all stay exactly the same. Nothing is removed. Photorealistic real estate photo.'),   # retry
+    "7b2e3f4a-1c8d-4d66-8f32-8e4a1f6c9b22": ("ddb417f6-c753-44bf-b80c-5332302e0960", 'Edit this photo of a staged living room. The ONLY change: the potted fiddle leaf fig tree standing on the left beside the window, between the wood console table and the white door, becomes a Christmas tree in that exact spot: a natural green fir about 7 feet tall, warm white lights, neutral ornaments in cream, white, gold and natural wood, a cream tree skirt and a few wrapped gifts in neutral paper. The sofa, all three armchairs, coffee table, rug, console table, succulents, lamp, side table, palm, art, kitchen, doors, walls, windows, floor, lighting, camera angle and framing all stay exactly the same. Nothing is removed. Photorealistic real estate photo.'),   # retry
 }
 MATCH_PROMPT = ("Edit the FIRST image. The output must be the first image's exact photo: the same camera position, viewpoint, "
                 "framing, crop and aspect ratio, showing the same walls, doors, windows, stairs, counters and floor that are visible "
@@ -842,12 +843,13 @@ def step_stagings():
         log(f"staging {st['id'][:8]}: {st['style']} {st['room']} (take {n})")
         try:
             with tempfile.TemporaryDirectory() as tmp:
-                src = storage_get("photos", st["source_path"], os.path.join(tmp, "src"))
-                prompt = staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else "")
                 if st["id"] in STAGING_EDIT:   # a change to a photo that's already staged (add a tree, swap a piece)
                     parent, prompt = STAGING_EDIT[st["id"]]
                     pr = db_get("stagings", id=f"eq.{parent}")[0]
                     src = storage_get("staged-full", pr["result_path"], os.path.join(tmp, "src"))
+                else:
+                    src = storage_get("photos", st["source_path"], os.path.join(tmp, "src"))
+                    prompt = staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else "")
                 images = [effects.data_uri(src)]
                 ref = STAGING_MATCH.get(st["id"])
                 if ref:   # another angle of a room already staged: same furniture, same decor
