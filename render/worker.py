@@ -1182,6 +1182,36 @@ def one_time_photo_swaps():
         log(f"photo swap: shot {shot_id[:8]} -> staged {staging_id[:8]}, clips redone")
 
 
+# Client links for a finished listing, emailed to the owner (Griffin) when he can't open the admin page.
+# Adds the unbranded MLS version first if the listing doesn't have one yet. One run per listing id.
+LINKS_FOR = ["a60415f4-ebe9-484f-9cff-d99e379d0acc"]   # Teresa Hilt, Hickory Lawn
+
+
+def one_time_client_links():
+    import hmac, hashlib, base64
+    for lid in LINKS_FOR:
+        l = (db_get("listings", id=f"eq.{lid}") or [None])[0]
+        if not l or l.get("status") != "done" or (l.get("reel_shots") or {}).get("links_sent"):
+            continue
+        if not db_get("renders", listing_id=f"eq.{lid}", kind="eq.mls", select="id"):
+            log(f"client links: adding the MLS version for {lid[:8]}")
+            render_listing(l, extra={"mls_only": True})
+            post = list(l.get("post_to") or [])
+            if "mls" not in post:
+                db_patch("listings", {"id": lid}, {"post_to": post + ["mls"]})
+        tok = l["share_token"]
+        k = base64.urlsafe_b64encode(hmac.new(KEY.encode(), f"download:{tok}".encode(), hashlib.sha256).digest()).decode().rstrip("=")[:16]
+        mls = f"https://mls.gettourvo.com/{l['mls_token']}"
+        dl = f"https://www.gettourvo.com/download/{tok}?k={k}"
+        addr = l.get("address") or "your listing"
+        ok = notify.send(user_email(l["user_id"]), f"Client links: {addr}", f"Client links for {addr}",
+                         f"MLS link (unbranded, for the MLS):<br>{mls}<br><br>"
+                         f"Download link (landscape and vertical):<br>{dl}", "Open the download page", dl)
+        rs = dict(l.get("reel_shots") or {}); rs["links_sent"] = True
+        db_patch("listings", {"id": lid}, {"reel_shots": rs})
+        log(f"client links for {lid[:8]} emailed: {ok}")
+
+
 def main():
     missing = [n for n, v in (("SUPABASE_URL", SB), ("SUPABASE_SERVICE_ROLE_KEY", KEY), ("FAL_KEY", FAL)) if not v]
     if missing:
@@ -1205,6 +1235,11 @@ def main():
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_photo_swaps error: {e}")
+    try:
+        one_time_client_links()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_client_links error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
