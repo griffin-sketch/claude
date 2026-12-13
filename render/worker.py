@@ -310,6 +310,11 @@ CLIP_NOTES = {
                        "interior, room, indoor, hallway, living room, going inside, entering the house, flying through "
                        "the door, door opening, window, ", 0.8),
 }
+# Clips cut short on request: (address prefix, clip number as shown in the builder) -> seconds of the clip used.
+CLIP_KEEP = {
+    ("7211 Foxside", 4): 2.5, ("7211 Foxside", 5): 2.5, ("7211 Foxside", 6): 2.5,
+}
+
 _note_cache = {}
 
 
@@ -622,6 +627,9 @@ def render_listing(l, extra=None):
                     if k:
                         shot["keep"] = round(k, 2)
                         log(f"  shot {s['position'] + 1} ({s.get('label') or 'untitled'}): trimmed to {k:.1f}s, the rest is dead space")
+                cut = next((v for (pre, n), v in CLIP_KEEP.items() if (l.get("address") or "").startswith(pre) and n == s["position"] + 1), None)
+                if cut and not s.get("keep"):   # cut short on request (CLIP_KEEP), unless the builder already set a cut
+                    s["keep"] = cut
                 if s.get("keep") and float(s["keep"]) >= 9.9:   # "play it all": no auto trim, hold the whole clip
                     shot.pop("keep", None); shot["full"] = True   # the paid-length trim leaves it whole too
                     shot["duration"] = max(shot["duration"], round(engine.probe_duration(p) - 0.1, 2))
