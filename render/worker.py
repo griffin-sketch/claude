@@ -844,6 +844,10 @@ STAGING_MATCH["c498ac30-c5d7-4464-be25-734e3f8696f8"] = "9c600d2b-f0ef-4d05-ad17
 # 3500 Harmon: the drone aerial with the balcony dressed like the client's balcony photo (middle frame of the flight).
 STAGING_EDIT["c5fe1ca5-a694-4430-b5f1-8cc2b8562a5e"] = ("file:oneoff/harmon-aerial.jpg", 'Edit the FIRST image, a drone aerial of a row of modern three-story townhomes at golden hour. The ONLY change is the covered second-floor balcony in the middle of the image (the recessed balcony with a black railing under the large window on the middle townhome, behind the wooden utility pole). Restyle that balcony so it looks like the SECOND image, which is a close-up photo of this same balcony: a red, navy and white striped outdoor rug, a wicker sofa and wicker armchairs with white cushions and light blue pillows, a round fire-pit table with a teal planter on it, lush Boston ferns in tall dark planters, a hanging chandelier of trailing pothos plants, bamboo tiki torches, and bright chartreuse sweet potato vines and flowering plants spilling along the black railing, plus a covered grill. Keep it at the correct small scale for an aerial photo seen from above and at an angle, with the furniture and plants visible through and over the railing. Everything else stays exactly the same: the buildings, roofs, windows, trees, street, cars, power lines, the neighboring rooftop with AC units, the warm sunset light, the camera angle and framing. Photorealistic drone photo.')
 STAGING_EDIT_REFS = {"c5fe1ca5-a694-4430-b5f1-8cc2b8562a5e": ["oneoff/harmon-balcony.jpg"]}
+# 3500 Harmon retake: dress only the balcony (crop, edit, paste back) so the rest of the aerial can't change.
+STAGING_EDIT["8c62ad70-785f-4a48-9600-df76faae2758"] = ("file:oneoff/harmon-aerial.jpg", 'This is a close crop of a drone aerial photo of modern townhomes at golden hour. In the center is a covered second-floor balcony with a black railing, under a brown upper floor with a large window; it currently has two closed white patio umbrellas and dark furniture. Restyle ONLY that balcony so it matches the SECOND image, a close-up photo of this same balcony: a red, navy and white striped outdoor rug, a wicker sofa and wicker armchairs with white cushions and light blue pillows, a round fire-pit table with a teal planter on it, lush green Boston ferns in tall dark planters, a hanging chandelier of trailing pothos plants, bamboo tiki torches, and bright chartreuse sweet potato vines and flowering plants spilling over the black railing. Remove the two white umbrellas. Seen from above at this same angle and small scale. Everything outside the balcony stays exactly the same: walls, windows, roof, power lines, utility pole, fences, neighboring townhomes and the warm evening light. Keep the exact framing and size of this image. Photorealistic drone photo.')
+STAGING_EDIT_REFS["8c62ad70-785f-4a48-9600-df76faae2758"] = ["oneoff/harmon-balcony.jpg"]
+STAGING_EDIT_CROP = {"8c62ad70-785f-4a48-9600-df76faae2758": (690, 330, 1070, 650)}
 MATCH_PROMPT = ("Edit the FIRST image. The output must be the first image's exact photo: the same camera position, viewpoint, "
                 "framing, crop and aspect ratio, showing the same walls, doors, windows, stairs, counters and floor that are visible "
                 "in the first image, and nothing that isn't. Do NOT reproduce the second image's viewpoint or composition. "
@@ -878,6 +882,13 @@ def step_stagings():
                 else:
                     src = storage_get("photos", st["source_path"], os.path.join(tmp, "src"))
                     prompt = staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else "")
+                box = STAGING_EDIT_CROP.get(st["id"])
+                if box:   # edit only a small region: crop it out (2x up), edit it, paste it back feathered
+                    from PIL import Image
+                    orig = Image.open(src).convert("RGB")
+                    piece = orig.crop(box)
+                    piece.resize((piece.width * 2, piece.height * 2), Image.LANCZOS).save(os.path.join(tmp, "piece.jpg"), quality=95)
+                    src = os.path.join(tmp, "piece.jpg")
                 images = [effects.data_uri(src)]
                 for extra in STAGING_EDIT_REFS.get(st["id"], []):   # extra reference photos for an edit
                     images.append(effects.data_uri(os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)))
@@ -893,6 +904,14 @@ def step_stagings():
                                                         "image_urls": images, "num_images": 1,
                                                         "resolution": "2K", "output_format": "jpeg"}, timeout=300)
                 full = effects.fetch(res["images"][0]["url"], os.path.join(tmp, "full.jpg"))
+                if box:
+                    from PIL import Image, ImageFilter
+                    edited = Image.open(full).convert("RGB").resize(piece.size, Image.LANCZOS)
+                    mask = Image.new("L", piece.size, 0)
+                    f = max(6, min(piece.size) // 14)
+                    mask.paste(255, (f, f, piece.width - f, piece.height - f))
+                    orig.paste(edited, box[:2], mask.filter(ImageFilter.GaussianBlur(f / 2)))
+                    orig.save(full, quality=95)
                 prev = staging.preview(full, os.path.join(tmp, "prev.jpg"))
                 full_path = f"{st['user_id']}/{st['id']}-{n}.jpg"
                 storage_put("staged-full", full_path, full, "image/jpeg")
