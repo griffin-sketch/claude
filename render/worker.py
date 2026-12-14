@@ -1281,9 +1281,6 @@ def one_time_harmon_flight():
 # UT stadium at dusk (public domain, LBJ Library / Wikimedia Commons File:DIG13672-194.jpg). Two start/end-frame clips
 # made here and joined with a hard cut on the shared skyline frame (no crossfade), then put in place of the
 # "Minutes From UT" clip as a ready clip. Runs in the background once.
-FLIGHT3_STADIUM = ["https://upload.wikimedia.org/wikipedia/commons/d/d8/DIG13672-194.jpg",
-                   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/DIG13672-194.jpg/3840px-DIG13672-194.jpg",
-                   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/DIG13672-194.jpg/1920px-DIG13672-194.jpg"]
 FLIGHT3_LEGS = [
     ("Aerial drone shot at golden hour. The camera starts above the modern gray and white townhomes with the plant-filled "
      "balcony exactly as in the first frame, then smoothly rises and tilts up while flying forward, revealing the Austin "
@@ -1311,14 +1308,8 @@ def _harmon_flight3():
         target = next((x for x in shots if x.get("label") == "Minutes From UT"), shots[0])
         base = f"{GRIFFIN_UID}/{lid}"
         with tempfile.TemporaryDirectory() as tmp:
-            raw = os.path.join(tmp, "stadium-raw.jpg")
-            for u in FLIGHT3_STADIUM:
-                try:
-                    r = requests.get(u, headers={"User-Agent": "TourvoRender/1.0 (gettourvo.com)"}, timeout=120)
-                    r.raise_for_status(); open(raw, "wb").write(r.content); Image.open(raw).size; break
-                except Exception as e:
-                    log(f"flight3: stadium download failed {u[-30:]}: {e}")
-            else:
+            raw = os.path.join(here, "harmon-stadium.jpg")   # Griffin's download of the Commons file
+            if not os.path.exists(raw):
                 return
             im = Image.open(raw).convert("RGB"); w, h = im.size; nh = round(w * 9 / 16)
             im = im.crop((0, h - nh, w, h)).resize((1920, 1080), Image.LANCZOS)   # trim the empty sky, keep the skyline
@@ -1376,7 +1367,9 @@ def one_time_harmon_drone():
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oneoff")
     lid = "a33df573-4a05-4cd6-9e67-2c79673dac6c"
     shots = db_get("shots", listing_id=f"eq.{lid}", order="position")
-    if not shots or any("harmon-drone" in (x.get("clip_path") or "") for x in shots):
+    # the uploaded clips are named <shot id>-drone.mp4, so look for that (the old "harmon-drone" check never matched
+    # and every restart added the three drone clips again)
+    if not shots or any((x.get("clip_path") or "").endswith("-drone.mp4") for x in shots):
         return
     base = f"{GRIFFIN_UID}/{lid}"
     order = [dict(x) for x in shots]
