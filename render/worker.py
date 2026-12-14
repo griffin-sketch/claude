@@ -1316,6 +1316,29 @@ def one_time_harmon_drone():
     log(f"harmon drone: 3 drone clips added, {len(order)} clips now")
 
 
+def one_time_harmon_balcony_mask():
+    """Keep only the balcony from the Harmon aerial edit (8c62ad70): everything else back to the original pixels."""
+    from PIL import Image, ImageFilter
+    st = (db_get("stagings", id="eq.8c62ad70-785f-4a48-9600-df76faae2758") or [{}])[0]
+    if not st.get("result_path"):
+        return
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oneoff")
+    with tempfile.TemporaryDirectory() as tmp:
+        res = Image.open(storage_get("staged-full", st["result_path"], os.path.join(tmp, "r.jpg"))).convert("RGB")
+        orig = Image.open(os.path.join(here, "harmon-aerial.jpg")).convert("RGB")
+        if res.size != orig.size:
+            res = res.resize(orig.size, Image.LANCZOS)
+        mask = Image.new("L", orig.size, 0)
+        mask.paste(255, (772, 462, 952, 604))
+        out = orig.copy()
+        out.paste(res, (0, 0), mask.filter(ImageFilter.GaussianBlur(7)))
+        full = os.path.join(tmp, "full.jpg"); out.save(full, quality=95)
+        prev = staging.preview(full, os.path.join(tmp, "prev.jpg"))
+        storage_put("staged-full", st["result_path"], full, "image/jpeg")
+        storage_put("staged", st["preview_path"] or st["result_path"], prev, "image/jpeg")
+    log("harmon balcony: masked to the balcony only")
+
+
 def main():
     missing = [n for n, v in (("SUPABASE_URL", SB), ("SUPABASE_SERVICE_ROLE_KEY", KEY), ("FAL_KEY", FAL)) if not v]
     if missing:
@@ -1354,6 +1377,11 @@ def main():
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_harmon_drone error: {e}")
+    try:
+        one_time_harmon_balcony_mask()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_harmon_balcony_mask error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
