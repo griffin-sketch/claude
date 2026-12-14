@@ -841,6 +841,9 @@ STAGING_MATCH["018d82e2-f1e3-4c4b-83ac-725887200bd3"] = "9c600d2b-f0ef-4d05-ad17
 # Leafy Willow #3 retake: armchairs against the window wall across from the sofa, like #5 (Griffin).
 STAGING_EDIT["c498ac30-c5d7-4464-be25-734e3f8696f8"] = ("018d82e2-f1e3-4c4b-83ac-725887200bd3", 'Edit the FIRST image, a staged living room seen from the back of the room looking toward the kitchen. The window wall with the white blinds is on the LEFT of this image and the wall with the abstract art and the gray sofa is on the RIGHT. The second image shows the approved layout of the SAME room from the opposite direction: the sofa against one long wall and the two wood-framed cream armchairs against the opposite long wall (the window wall), directly across from the sofa, facing it, with the coffee table and woven rug between them. Make the first image match that layout: move the two armchairs out of the middle of the room and place them side by side against the LEFT window wall, below the window, turned to face right toward the sofa across the coffee table, so we see them mostly from the side. The middle of the room between the camera and the kitchen island is open floor with no chairs in it. Remove the wood console table with the succulents in the lower-left foreground so the chairs have room along that wall; keep the potted fiddle leaf fig near the window. The sofa, abstract art, lamp, side table, rug and coffee table stay where they are. Keep the camera position, framing, walls, windows, doors, kitchen, floor and lighting exactly the same. No Christmas tree. Exactly two armchairs, identical to the ones in both images. Photorealistic real estate photo.')
 STAGING_MATCH["c498ac30-c5d7-4464-be25-734e3f8696f8"] = "9c600d2b-f0ef-4d05-ad17-8f7ba271f016"
+# 3500 Harmon: the drone aerial with the balcony dressed like the client's balcony photo (middle frame of the flight).
+STAGING_EDIT["c5fe1ca5-a694-4430-b5f1-8cc2b8562a5e"] = ("file:oneoff/harmon-aerial.jpg", 'Edit the FIRST image, a drone aerial of a row of modern three-story townhomes at golden hour. The ONLY change is the covered second-floor balcony in the middle of the image (the recessed balcony with a black railing under the large window on the middle townhome, behind the wooden utility pole). Restyle that balcony so it looks like the SECOND image, which is a close-up photo of this same balcony: a red, navy and white striped outdoor rug, a wicker sofa and wicker armchairs with white cushions and light blue pillows, a round fire-pit table with a teal planter on it, lush Boston ferns in tall dark planters, a hanging chandelier of trailing pothos plants, bamboo tiki torches, and bright chartreuse sweet potato vines and flowering plants spilling along the black railing, plus a covered grill. Keep it at the correct small scale for an aerial photo seen from above and at an angle, with the furniture and plants visible through and over the railing. Everything else stays exactly the same: the buildings, roofs, windows, trees, street, cars, power lines, the neighboring rooftop with AC units, the warm sunset light, the camera angle and framing. Photorealistic drone photo.')
+STAGING_EDIT_REFS = {"c5fe1ca5-a694-4430-b5f1-8cc2b8562a5e": ["oneoff/harmon-balcony.jpg"]}
 MATCH_PROMPT = ("Edit the FIRST image. The output must be the first image's exact photo: the same camera position, viewpoint, "
                 "framing, crop and aspect ratio, showing the same walls, doors, windows, stairs, counters and floor that are visible "
                 "in the first image, and nothing that isn't. Do NOT reproduce the second image's viewpoint or composition. "
@@ -867,6 +870,8 @@ def step_stagings():
                     parent, prompt = STAGING_EDIT[st["id"]]
                     if parent.startswith("photos:"):   # a listing photo rather than a staging result
                         src = storage_get("photos", parent[7:], os.path.join(tmp, "src"))
+                    elif parent.startswith("file:"):   # a photo shipped with the worker (render/oneoff)
+                        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), parent[5:])
                     else:
                         pr = db_get("stagings", id=f"eq.{parent}")[0]
                         src = storage_get("staged-full", pr["result_path"], os.path.join(tmp, "src"))
@@ -874,6 +879,8 @@ def step_stagings():
                     src = storage_get("photos", st["source_path"], os.path.join(tmp, "src"))
                     prompt = staging.prompt(st["style"], st["room"]) + (" " + STAGING_NOTES[st["id"]] if st["id"] in STAGING_NOTES else "")
                 images = [effects.data_uri(src)]
+                for extra in STAGING_EDIT_REFS.get(st["id"], []):   # extra reference photos for an edit
+                    images.append(effects.data_uri(os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)))
                 ref = STAGING_MATCH.get(st["id"])
                 if ref:   # another angle of a room already staged: same furniture, same decor
                     r = (db_get("stagings", id=f"eq.{ref}") or [{}])[0]
