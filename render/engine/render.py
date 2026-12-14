@@ -1533,7 +1533,14 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
     els = []
     s0 = segs[0]
     if not no_text:
-        els += tpl.title(0.35, (s0["f0"] + s0["n"] - xf) / FPS - ANIM - 0.25)
+        t_end = (s0["f0"] + s0["n"] - xf) / FPS - ANIM - 0.25
+        tu = job.get("title_until")   # end the title card early and show the first clip's label (bottom left) after it
+        if tu and float(tu) < t_end:
+            els += tpl.title(0.35, float(tu) - ANIM)
+            if s0["shot"].get("label") or s0["shot"].get("sub"):
+                els += tpl.feature(0, len(segs) - 1, s0["shot"], float(tu) + 0.25, t_end)
+        else:
+            els += tpl.title(0.35, t_end)
     nfeat = len(segs) - 1
     for i, sg in enumerate(segs[1:], start=1):
         if no_text or not (sg["shot"].get("label") or sg["shot"].get("sub")): continue

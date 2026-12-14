@@ -316,6 +316,13 @@ CLIP_NOTES = {
                        "interior, room, indoor, hallway, living room, going inside, entering the house, flying through "
                        "the door, door opening, window, ", 0.8),
 }
+# Per-listing render settings Griffin asked for that the builder has no control for yet.
+JOB_OVERRIDES = {
+    # 3500 Harmon Ave #7: address title off at 3s, then the first clip's label bottom left; end card with the
+    # address and "Schedule your showing today", no agent name or phone.
+    "a33df573-4a05-4cd6-9e67-2c79673dac6c": {"title_until": 3.0, "outro": "simple",
+                                             "outro_kicker": "SCHEDULE YOUR SHOWING TODAY"},
+}
 # Clips cut short on request: (address prefix, clip number as shown in the builder) -> seconds of the clip used.
 CLIP_KEEP = {
     ("7211 Foxside", 4): 2.5, ("7211 Foxside", 5): 2.5, ("7211 Foxside", 6): 2.5,
@@ -720,6 +727,7 @@ def render_listing(l, extra=None):
             "min_seconds": (l.get("reel_shots") or {}).get("min_seconds"),
             "max_seconds": (l.get("reel_shots") or {}).get("max_seconds"),
         }
+        job.update(JOB_OVERRIDES.get(l["id"], {}))
         # each build is a new version (V1, V2, ...); earlier versions stay so the realtor can compare
         prev = db_get("renders", listing_id=f"eq.{l['id']}", select="version")
         ver = max([int(r.get("version") or 1) for r in prev] or [0]) + 1
