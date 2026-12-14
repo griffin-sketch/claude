@@ -303,6 +303,12 @@ CLIP_NOTES = {
                                  "windows, same size, nothing added or changed.",
                                  "new windows, changed facade, extra windows, interior, entering the house, morphing, "
                                  "different house, ", 0.8),
+    ("3500 Harmon", 1): ("Aerial drone shot at golden hour. The camera starts high above the University of Texas campus with "
+                         "the UT Tower and its red-tile-roofed buildings exactly as in the first frame, then flies smoothly forward "
+                         "and gently descends over tree-lined Austin neighborhood streets in one continuous, steady glide, arriving "
+                         "at street level in front of the modern three-story gray and white home with the black slatted fence, "
+                         "ending exactly on the final frame. Smooth, cinematic, no cuts.",
+                         "cut, jump cut, fade, morphing buildings, warping, melting, people, cars crashing, text, watermark, ", 0.7),
     ("2015 Veal", 1): ("The camera rises straight up from in front of the house in one smooth, continuous vertical "
                        "ascent, tilting down as it climbs, until it is directly above the property looking down exactly "
                        "as in the final frame. It stays outside the entire time: it never moves toward the house, never "
