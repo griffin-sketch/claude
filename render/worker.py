@@ -1251,6 +1251,45 @@ def one_time_harmon_flight():
     log(f"harmon flight: clip #1 queued on listing {l['id'][:8]} ({'existing' if ls else 'new test'} listing)")
 
 
+# 3500 Harmon: the realtor's own drone footage (three trimmed sections) placed as ready clips, played in full:
+# after the UT flight, after the kitchen, and as the closer. Runs once.
+HARMON_DRONE = [   # (file, label, insert before the shot currently labeled ..., or None for the end)
+    ("harmon-drone-1-townhomes", "Aerial View", "@1"),
+    ("harmon-drone-2-golden-orbit", "Tree-Lined Neighborhood", "Primary Bedroom"),
+    ("harmon-drone-3-skyline", "Downtown Austin Views", None),
+]
+
+
+def one_time_harmon_drone():
+    import uuid
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oneoff")
+    lid = "a33df573-4a05-4cd6-9e67-2c79673dac6c"
+    shots = db_get("shots", listing_id=f"eq.{lid}", order="position")
+    if not shots or any("harmon-drone" in (x.get("clip_path") or "") for x in shots):
+        return
+    base = f"{GRIFFIN_UID}/{lid}"
+    order = [dict(x) for x in shots]
+    for f, label, before in HARMON_DRONE:
+        sid = str(uuid.uuid4())
+        storage_put("clips", f"{base}/{sid}-drone.mp4", os.path.join(here, f + ".mp4"), "video/mp4")
+        storage_put("photos", f"{base}/{f}.jpg", os.path.join(here, f + ".jpg"), "image/jpeg")
+        new = {"id": sid, "listing_id": lid, "photo_path": f"{base}/{f}.jpg", "clip_path": f"{base}/{sid}-drone.mp4",
+               "label": label, "sub": "", "effect": "none", "clip_status": "ready", "keep": 10, "approved": True}
+        if before == "@1":
+            idx = 1
+        elif before:
+            idx = next((i for i, x in enumerate(order) if x.get("label") == before), len(order))
+        else:
+            idx = len(order)
+        order.insert(idx, new)
+    for pos, x in reversed(list(enumerate(order))):
+        if x.get("clip_path", "").endswith("-drone.mp4") and x["id"] not in {s["id"] for s in shots}:
+            db_insert("shots", [{**x, "position": pos}])
+        elif x["position"] != pos:
+            db_patch("shots", {"id": x["id"]}, {"position": pos})
+    log(f"harmon drone: 3 drone clips added, {len(order)} clips now")
+
+
 def main():
     missing = [n for n, v in (("SUPABASE_URL", SB), ("SUPABASE_SERVICE_ROLE_KEY", KEY), ("FAL_KEY", FAL)) if not v]
     if missing:
@@ -1284,6 +1323,11 @@ def main():
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_harmon_flight error: {e}")
+    try:
+        one_time_harmon_drone()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_harmon_drone error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
