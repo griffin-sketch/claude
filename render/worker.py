@@ -1218,6 +1218,39 @@ def one_time_client_links():
         log(f"client links for {lid[:8]} emailed: {ok}")
 
 
+# 3500 Harmon Ave #7: AI flight from the UT campus to the house, made by the normal clip pipeline ("frames" + the
+# CLIP_NOTES flight prompt). Added as clip #1 of Griffin's Harmon listing (a test listing if he has none). Runs once.
+GRIFFIN_UID = "91ebe364-2cdc-46b5-a0f0-1a9d98e560f6"
+
+
+def one_time_harmon_flight():
+    import uuid
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oneoff")
+    if not os.path.exists(os.path.join(here, "harmon-campus.jpg")):
+        return
+    ls = db_get("listings", user_id=f"eq.{GRIFFIN_UID}", address="ilike.3500 Harmon*", order="created_at.desc")
+    if ls:
+        l = ls[0]
+    else:
+        lid = str(uuid.uuid4())
+        db_insert("listings", [{"id": lid, "user_id": GRIFFIN_UID, "address": "3500 Harmon Ave #7",
+                                "city_line": "Austin, TX 78705", "auto_render": False}])
+        l = db_get("listings", id=f"eq.{lid}")[0]
+    shots = db_get("shots", listing_id=f"eq.{l['id']}", order="position.desc")
+    if any("harmon-campus" in (x.get("photo_path") or "") for x in shots):
+        return
+    base = f"{GRIFFIN_UID}/{l['id']}"
+    storage_put("photos", f"{base}/harmon-campus.jpg", os.path.join(here, "harmon-campus.jpg"), "image/jpeg")
+    storage_put("photos", f"{base}/harmon-house.jpg", os.path.join(here, "harmon-house.jpg"), "image/jpeg")
+    for x in shots:   # make room at the front
+        db_patch("shots", {"id": x["id"]}, {"position": x["position"] + 1})
+    db_insert("shots", [{"id": str(uuid.uuid4()), "listing_id": l["id"], "position": 0,
+                         "photo_path": f"{base}/harmon-campus.jpg", "end_photo_path": f"{base}/harmon-house.jpg",
+                         "effect": "frames", "label": "Minutes From UT", "sub": "", "clip_status": "redo"}])
+    _note_cache.pop(l["id"], None)
+    log(f"harmon flight: clip #1 queued on listing {l['id'][:8]} ({'existing' if ls else 'new test'} listing)")
+
+
 def main():
     missing = [n for n, v in (("SUPABASE_URL", SB), ("SUPABASE_SERVICE_ROLE_KEY", KEY), ("FAL_KEY", FAL)) if not v]
     if missing:
@@ -1246,6 +1279,11 @@ def main():
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_client_links error: {e}")
+    try:
+        one_time_harmon_flight()
+    except Exception as e:
+        traceback.print_exc()
+        log(f"one_time_harmon_flight error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
