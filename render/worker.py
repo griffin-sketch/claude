@@ -1277,6 +1277,91 @@ def one_time_harmon_flight():
     log(f"harmon flight: clip #1 queued on listing {l['id'][:8]} ({'existing' if ls else 'new test'} listing)")
 
 
+# 3500 Harmon: three-photo flight, house aerial (balcony dressed) -> drone skyline (UT Tower on the horizon) ->
+# UT stadium at dusk (public domain, LBJ Library / Wikimedia Commons File:DIG13672-194.jpg). Two start/end-frame clips
+# made here and joined with a hard cut on the shared skyline frame (no crossfade), then put in place of the
+# "Minutes From UT" clip as a ready clip. Runs in the background once.
+FLIGHT3_STADIUM = ["https://upload.wikimedia.org/wikipedia/commons/d/d8/DIG13672-194.jpg",
+                   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/DIG13672-194.jpg/3840px-DIG13672-194.jpg",
+                   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/DIG13672-194.jpg/1920px-DIG13672-194.jpg"]
+FLIGHT3_LEGS = [
+    ("Aerial drone shot at golden hour. The camera starts above the modern gray and white townhomes with the plant-filled "
+     "balcony exactly as in the first frame, then smoothly rises and tilts up while flying forward, revealing the Austin "
+     "skyline and the UT Tower on the horizon, ending exactly on the final frame. One continuous, steady glide."),
+    ("Aerial drone shot at golden hour turning to dusk. The camera glides smoothly forward and gently descends over the "
+     "tree tops toward the University of Texas campus as the football stadium comes into view, ending exactly on the "
+     "final frame: the lit stadium, the UT Tower on the right and downtown Austin on the left. One continuous, steady glide."),
+]
+FLIGHT3_NEG = "cut, jump cut, fade, morphing buildings, warping, melting, people, text, watermark, logo, "
+
+
+def one_time_harmon_flight3():
+    import threading
+    threading.Thread(target=_harmon_flight3, daemon=True).start()
+
+
+def _harmon_flight3():
+    from PIL import Image
+    try:
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oneoff")
+        lid = "a33df573-4a05-4cd6-9e67-2c79673dac6c"
+        shots = db_get("shots", listing_id=f"eq.{lid}", order="position")
+        if not shots or any("flight3" in (x.get("clip_path") or "") for x in shots):
+            return
+        target = next((x for x in shots if x.get("label") == "Minutes From UT"), shots[0])
+        base = f"{GRIFFIN_UID}/{lid}"
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = os.path.join(tmp, "stadium-raw.jpg")
+            for u in FLIGHT3_STADIUM:
+                try:
+                    r = requests.get(u, headers={"User-Agent": "TourvoRender/1.0 (gettourvo.com)"}, timeout=120)
+                    r.raise_for_status(); open(raw, "wb").write(r.content); Image.open(raw).size; break
+                except Exception as e:
+                    log(f"flight3: stadium download failed {u[-30:]}: {e}")
+            else:
+                return
+            im = Image.open(raw).convert("RGB"); w, h = im.size; nh = round(w * 9 / 16)
+            im = im.crop((0, h - nh, w, h)).resize((1920, 1080), Image.LANCZOS)   # trim the empty sky, keep the skyline
+            stadium = os.path.join(tmp, "stadium.jpg"); im.save(stadium, quality=93)
+            frames = [os.path.join(here, "harmon-aerial-dressed.jpg"), os.path.join(here, "harmon-skyline.jpg"), stadium]
+            for f, name in zip(frames, ("aerial-dressed", "skyline", "stadium")):
+                storage_put("photos", f"{base}/flight3-{name}.jpg", f, "image/jpeg")
+            legs = []
+            for i, prompt in enumerate(FLIGHT3_LEGS):
+                a, b = effects.matched_pair(frames[i], frames[i + 1], tmp)
+                body = {"prompt": prompt + " Photorealistic, natural parallax, no cuts, no morphing.",
+                        "image_url": effects.data_uri(a), "tail_image_url": effects.data_uri(b),
+                        "negative_prompt": FLIGHT3_NEG + am.NEGATIVE, "cfg_scale": 0.7, "duration": str(CLIP_SECONDS)}
+                q = fal_call(f"https://queue.fal.run/{MODEL}", body)
+                log(f"flight3: leg {i + 1} submitted")
+                for _ in range(160):
+                    time.sleep(15)
+                    if fal_call(q["status_url"]).get("status") == "COMPLETED":
+                        break
+                url = (fal_call(q["response_url"]).get("video") or {}).get("url")
+                if not url:
+                    raise RuntimeError(f"leg {i + 1}: no video")
+                p = os.path.join(tmp, f"leg{i + 1}.mp4"); _download(url, p); legs.append(p)
+                storage_put("clips", f"{base}/flight3-leg{i + 1}.mp4", p, "video/mp4")
+            out = os.path.join(tmp, "flight3.mp4")
+            # hard cut on the shared skyline frame: leg 2 drops its first frame so the skyline isn't shown twice
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", legs[0], "-i", legs[1], "-filter_complex",
+                            "[0:v]scale=1920:1080,fps=30,setsar=1[a];[1:v]scale=1920:1080,fps=30,setsar=1,trim=start_frame=1,"
+                            "setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-c:v", "libx264",
+                            "-crf", "17", "-preset", "veryfast", "-pix_fmt", "yuv420p", out], check=True)
+            dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out],
+                                       capture_output=True, text=True).stdout.strip() or 10)
+            path = f"{base}/{target['id']}-flight3-{int(time.time())}.mp4"
+            storage_put("clips", path, out, "video/mp4")
+        db_patch("shots", {"id": target["id"]}, {"clip_path": path, "photo_path": f"{base}/flight3-aerial-dressed.jpg",
+                                                 "end_photo_path": None, "effect": "none", "clip_status": "ready",
+                                                 "keep": round(dur, 2), "approved": True, "error": None})
+        log(f"flight3: done, {dur:.1f}s, shot {target['position'] + 1} of {lid[:8]}")
+    except Exception as e:
+        traceback.print_exc()
+        log(f"flight3 error: {e}")
+
+
 # 3500 Harmon: the realtor's own drone footage (three trimmed sections) placed as ready clips, played in full:
 # after the UT flight, after the kitchen, and as the closer. Runs once.
 HARMON_DRONE = [   # (file, label, insert before the shot currently labeled ..., or None for the end)
@@ -1382,6 +1467,10 @@ def main():
     except Exception as e:
         traceback.print_exc()
         log(f"one_time_harmon_balcony_mask error: {e}")
+    try:
+        one_time_harmon_flight3()
+    except Exception as e:
+        log(f"one_time_harmon_flight3 error: {e}")
     try:
         one_time_host_test()
     except Exception as e:
