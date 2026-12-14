@@ -1319,6 +1319,12 @@ def _harmon_flight3():
                 storage_put("photos", f"{base}/flight3-{name}.jpg", f, "image/jpeg")
             legs = []
             for i, prompt in enumerate(FLIGHT3_LEGS):
+                p = os.path.join(tmp, f"leg{i + 1}.mp4")
+                try:   # already made on an earlier run: reuse it instead of paying for it again
+                    storage_get("clips", f"{base}/flight3-leg{i + 1}.mp4", p); legs.append(p)
+                    log(f"flight3: reusing leg {i + 1}"); continue
+                except Exception:
+                    pass
                 a, b = effects.matched_pair(frames[i], frames[i + 1], tmp)
                 body = {"prompt": prompt + " Photorealistic, natural parallax, no cuts, no morphing.",
                         "image_url": effects.data_uri(a), "tail_image_url": effects.data_uri(b),
@@ -1336,10 +1342,12 @@ def _harmon_flight3():
                 storage_put("clips", f"{base}/flight3-leg{i + 1}.mp4", p, "video/mp4")
             out = os.path.join(tmp, "flight3.mp4")
             # hard cut on the shared skyline frame: leg 2 drops its first frame so the skyline isn't shown twice
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", legs[0], "-i", legs[1], "-filter_complex",
+            st = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", legs[0], "-i", legs[1], "-filter_complex",
                             "[0:v]scale=1920:1080,fps=30,setsar=1[a];[1:v]scale=1920:1080,fps=30,setsar=1,trim=start_frame=1,"
                             "setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-c:v", "libx264",
-                            "-crf", "17", "-preset", "veryfast", "-pix_fmt", "yuv420p", out], check=True)
+                            "-crf", "17", "-preset", "veryfast", "-pix_fmt", "yuv420p", out], capture_output=True, text=True)
+            if st.returncode != 0 or not os.path.exists(out):
+                raise RuntimeError(f"stitch failed: {st.stderr[-300:]}")
             dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out],
                                        capture_output=True, text=True).stdout.strip() or 10)
             path = f"{base}/{target['id']}-flight3-{int(time.time())}.mp4"
@@ -1351,6 +1359,10 @@ def _harmon_flight3():
     except Exception as e:
         traceback.print_exc()
         log(f"flight3 error: {e}")
+        try:   # visible in the database (the clip itself stays as it was)
+            db_patch("listings", {"id": "a33df573-4a05-4cd6-9e67-2c79673dac6c"}, {"error": f"flight3: {e}"[:400]})
+        except Exception:
+            pass
 
 
 # 3500 Harmon: the realtor's own drone footage (three trimmed sections) placed as ready clips, played in full:
