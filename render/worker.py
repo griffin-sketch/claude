@@ -669,7 +669,7 @@ def render_listing(l, extra=None):
                 p = storage_get("photos", s["photo_path"], os.path.join(media, f"{s['id']}{ext}"))
                 job_shots.append({"id": s["id"], "path": os.path.relpath(p, tmp), "label": s["label"], "sub": s["sub"], "effect": "none",
                                   "focus": focus_of(s)})
-        if job_shots:
+        if job_shots and not JOB_OVERRIDES.get(l["id"], {}).get("title_until"):
             job_shots[0]["label"] = ""; job_shots[0]["sub"] = ""   # title card sits over the first shot
         agent = {"name": prof.get("full_name") or "", "title": prof.get("title") or "",
                  "brokerage": prof.get("brokerage") or "", "phone": prof.get("phone") or ""}
@@ -1258,6 +1258,7 @@ GRIFFIN_UID = "91ebe364-2cdc-46b5-a0f0-1a9d98e560f6"
 
 
 def one_time_harmon_flight():
+    return   # retired 2026-12-14: replaced by the three-photo flight (flight3); its old check re-added the campus clip
     import uuid
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oneoff")
     if not os.path.exists(os.path.join(here, "harmon-campus.jpg")):
@@ -1416,6 +1417,7 @@ def one_time_harmon_drone():
 
 def one_time_harmon_balcony_mask():
     """Keep only the balcony from the Harmon aerial edit (8c62ad70): everything else back to the original pixels."""
+    return   # done 2026-12-14
     from PIL import Image, ImageFilter
     st = (db_get("stagings", id="eq.8c62ad70-785f-4a48-9600-df76faae2758") or [{}])[0]
     if not st.get("result_path"):
