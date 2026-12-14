@@ -140,8 +140,9 @@ def fmt_num(n):
 def stats_parts(stats, upper=True):
     s = stats or {}
     parts = []
-    if s.get("beds"):  parts.append(f"{fmt_num(s['beds'])} Beds")
-    if s.get("baths"): parts.append(f"{fmt_num(s['baths'])} Baths")
+    one = lambda v: float(v) == 1
+    if s.get("beds"):  parts.append(f"{fmt_num(s['beds'])} Bed{'' if one(s['beds']) else 's'}")
+    if s.get("baths"): parts.append(f"{fmt_num(s['baths'])} Bath{'' if one(s['baths']) else 's'}")
     if s.get("sqft"):  parts.append(f"{fmt_num(s['sqft'])} Sq Ft")
     if s.get("acres"): parts.append(f"{fmt_num(s['acres'])} Acres")
     if upper: parts = [p.upper() for p in parts]
@@ -1187,7 +1188,112 @@ class T13(Template):
         img, _ = self._stack(rows, w, gap=14)
         return [Element(img, (W - img.width) // 2, (H - img.height) // 2, t0, None, "rise", 18)]
 
-TEMPLATES = {1: T1, 2: T2, 3: T3, 4: T4, 5: T5, 6: T6, 7: T7, 8: T8, 9: T9, 10: T10, 11: T11, 12: T12, 13: T13}
+# ---- 14 · Blue (Plus Jakarta Sans, seafoam-blue accent bar, wide-tracked caps, hairline end card)
+class T14(Template):
+    name = "Blue"
+    WHITE = hexrgb("#FFFFFF"); SOFT = hexrgb("#FFFFFF", 225); ACC = hexrgb("#7DB4A8"); LINE = hexrgb("#FFFFFF", 190)
+    B = "jakarta-700"; M = "jakarta-500"; outro_dim = 0.5
+
+    def _stack(self, rows, w, gap=14):
+        """rows: ('text', txt, font, fill, track) | ('rule', w, h, fill) | ('gap', px) | ('img', Image). Centered, no shadow."""
+        h = 0
+        for r in rows:
+            if r[0] == "text": h += r[2].getmetrics()[0] + r[2].getmetrics()[1] // 3 + gap
+            elif r[0] == "rule": h += r[2] + gap + 8
+            elif r[0] == "gap": h += r[1]
+            elif r[0] == "img": h += r[1].height + gap
+        sp = Sprite(w, h + 10); y = 0
+        for r in rows:
+            if r[0] == "text":
+                _, txt, f, fill, tr = r
+                sp.text(w / 2, y, txt, f, fill, tr, anchor="c")
+                y += f.getmetrics()[0] + f.getmetrics()[1] // 3 + gap
+            elif r[0] == "rule":
+                _, rw, rh, fill = r; y += 4
+                sp.rect(w / 2 - rw / 2, y, w / 2 + rw / 2, y + rh, fill); y += rh + gap + 4
+            elif r[0] == "gap": y += r[1]
+            elif r[0] == "img": sp.paste(r[1], w / 2 - r[1].width / 2, y); y += r[1].height + gap
+        return sp.finish(0)
+
+    def _caps(self, txt, size, w, track):
+        return fit_font(self.M, size, txt, w - 60, track)
+
+    def title(self, t0, t1):
+        w = MW(1600); rows = []
+        top = (self.job.get("city_line") or self.addr_line() or "").upper()
+        if top: rows.append(("text", top, self._caps(top, 24, w, 10), self.SOFT, 10))
+        for ln in wrap(self.headline(), font(self.B, 92), w - 80):
+            rows.append(("text", ln, fit_font(self.B, 92, ln, w - 80), self.WHITE, 0))
+        rows.append(("rule", 190, 2, self.ACC))
+        st = stats_parts(self.job.get("stats"))
+        if st:
+            s = "   ·   ".join(st).upper(); rows.append(("text", s, self._caps(s, 24, w, 6), self.WHITE, 6))
+        k = (self.job.get("kicker") or "").upper()
+        if k and k != "NOW AVAILABLE": rows.append(("text", k, self._caps(k, 19, w, 5), self.SOFT, 5))
+        if self.price(): rows.append(("text", self.price(), font(self.B, 40), self.WHITE, 2))
+        img = self._stack(rows, w, gap=12)
+        y = int(H * 0.30) - img.height // 2 if not VERTICAL else (H - img.height) // 2
+        return [Element(img, (W - img.width) // 2, max(0, y), t0, t1, "rise", 18)]
+
+    def feature(self, i, n, shot, t0, t1):
+        main = shot.get("label") or ""; sub = (shot.get("sub") or "").upper()
+        if not main and not sub: return []
+        fm = fit_font(self.B, 50, main, min(MW(1300), W - 260)); fs = fit_font(self.M, 19, sub, W - 260, 5, 13)
+        hm = fm.getmetrics()[0] + fm.getmetrics()[1] // 3
+        h = hm + (fs.getmetrics()[0] + 16 if sub else 0)
+        sp = Sprite(max(text_w(main, fm), text_w(sub, fs, 5)) + 40, h + 6)
+        sp.rect(0, 4, 3, h + 4, self.ACC)
+        sp.text(24, 0, main, fm, self.WHITE)
+        if sub: sp.text(25, hm + 12, sub, fs, self.SOFT, 5)
+        img = sp.finish(0)
+        return [Element(img, 110 - sp.pad, H - BOT(110) - h - sp.pad, t0, t1, "rise", 16)]
+
+    def frame_lines(self, t0, t1=None):
+        """The two thin hairlines that frame the end card(s); they stay put while the cards change."""
+        m = MW(260) if not VERTICAL else 90
+        sp = Sprite(W - 2 * m, int(H * 0.78) + 2, pad=0)
+        sp.rect(0, 0, W - 2 * m, 1.5, self.LINE); sp.rect(0, int(H * 0.78), W - 2 * m, int(H * 0.78) + 1.5, self.LINE)
+        return [Element(sp.finish(0), m, int(H * 0.11), t0, t1, "rise", 0)]
+
+    def outro(self, t0):
+        a = self.agent(); w = MW(1500); rows = []
+        if self.branded() and self.media("headshot"):
+            rows += [("img", circle_photo(self.media("headshot"), 180, self.WHITE, 3)), ("gap", 4)]
+        rows.append(("text", self.outro_kicker().upper(), font(self.M, 22), self.ACC, 12))
+        if self.branded():
+            if a.get("name"): rows.append(("text", a["name"], fit_font(self.B, 84, a["name"], w - 80), self.WHITE, 0))
+            rows += [("gap", 6), ("rule", 90, 2, self.ACC)]
+            if a.get("brokerage"):
+                b = a["brokerage"].upper(); rows.append(("text", b, self._caps(b, 24, w, 6), self.WHITE, 6))
+            if a.get("phone"): rows.append(("text", a["phone"], font(self.B, 50), self.WHITE, 2))
+            if self.media("logo"): rows += [("gap", 6), ("img", logo_image(self.media("logo"), 280, 100))]
+        else:
+            hl = self.headline(); rows.append(("text", hl, fit_font(self.B, 80, hl, w - 80), self.WHITE, 0))
+            rows.append(("rule", 90, 2, self.ACC))
+        addr = ", ".join([p for p in [self.job.get("address"), self.job.get("city_line")] if p]).upper()
+        if addr or self.job.get("stats"):
+            rows.append(("gap", 10))
+            if addr: rows.append(("text", addr, self._caps(addr, 20, w, 4), self.WHITE, 4))
+            st = stats_parts(self.job.get("stats"))
+            if st:
+                s = "   ·   ".join(st).upper(); rows.append(("text", s, self._caps(s, 17, w, 4), self.SOFT, 4))
+        img = self._stack(rows, w)
+        return [Element(img, (W - img.width) // 2, (H - img.height) // 2, t0, None, "rise", 18)]
+
+    def banner(self, t0, path, note):
+        """An extra closing card: the realtor's own banner/ad image, with up to three short lines under it."""
+        w = MW(1500)
+        im = Image.open(path).convert("RGBA")
+        bw = min(MW(1180), int(im.width * 2.2)) if not VERTICAL else W - 140
+        im = im.resize((bw, int(im.height * bw / im.width)), Image.LANCZOS)
+        rows = [("img", im), ("gap", 22)]
+        for j, ln in enumerate((note or [])[:3]):
+            ln = ln.upper()
+            rows.append(("text", ln, self._caps(ln, 28 if j == 0 else 24, w, 9 if j == 0 else 6), self.ACC if j == 0 else self.WHITE, 9 if j == 0 else 6))
+        img = self._stack(rows, w, gap=12)
+        return [Element(img, (W - img.width) // 2, (H - img.height) // 2, t0, None, "rise", 18)]
+
+TEMPLATES = {1: T1, 2: T2, 3: T3, 4: T4, 5: T5, 6: T6, 7: T7, 8: T8, 9: T9, 10: T10, 11: T11, 12: T12, 13: T13, 14: T14}
 
 # ---------------------------------------------------------------- footage
 def probe_duration(path):
@@ -1510,8 +1616,11 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
     no_text = bool(job.get("no_text"))   # the realtor wants only the home on screen: no title, room names or end card
     outro_mode = job.get("outro", "branded")
     outro_f = int(5.0 * FPS) if outro_mode in ("branded", "simple") and not no_text else 0
+    banner = job.get("end_banner")   # an extra closing card with the realtor's own banner image (templates with banner())
+    banner = (banner if os.path.isabs(banner) else os.path.join(base, banner)) if banner else None
+    banner_f = int(4.5 * FPS) if outro_f and banner and os.path.exists(banner) and hasattr(tpl, "banner") else 0
     if outro_f and job.get("max_seconds"):   # a paid length cap: trim every shot evenly so body + end card fits
-        allowed = int(round(float(job["max_seconds"]) * FPS)) - outro_f
+        allowed = int(round(float(job["max_seconds"]) * FPS)) - outro_f - banner_f
         # shots marked "play the whole clip" (keep >= 9.9) are never cut; the others share the trim
         trimmable = [sg for sg in segs if not sg["shot"].get("full")] or segs
         if body_f > allowed and segs:
@@ -1525,8 +1634,8 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
                 f += sg["n"] - xf_
             body_f = segs[-1]["f0"] + segs[-1]["n"]
     if outro_f and job.get("min_seconds"):   # a paid length (e.g. 30s): the end card holds until the video reaches it
-        outro_f = max(outro_f, int(round(float(job["min_seconds"]) * FPS)) - body_f)
-    total_f = body_f + outro_f
+        outro_f = max(outro_f, int(round(float(job["min_seconds"]) * FPS)) - body_f - banner_f)
+    total_f = body_f + outro_f + banner_f
     xf = int(XF * FPS)
 
     # overlays
@@ -1552,8 +1661,14 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
         els += tpl.feature(i, nfeat, sg["shot"], t0, t1)
     if outro_f:
         tpl.in_outro = True
-        els += tpl.outro(body_f / FPS + 0.55)
+        outro_els = tpl.outro(body_f / FPS + 0.55)
         tpl.in_outro = False
+        if banner_f:
+            swap = (body_f + outro_f) / FPS
+            for e in outro_els: e.t_out = swap - ANIM - 0.1
+            outro_els += tpl.banner(swap + 0.25, banner, job.get("end_note"))
+        if hasattr(tpl, "frame_lines"): outro_els += tpl.frame_lines(body_f / FPS + 0.55)
+        els += outro_els
 
     grade = Grade(job.get("grade"))
     drift = float(job.get("drift", 0.07))
@@ -1620,10 +1735,10 @@ def render(job_path, out_path, stills_dir=None, preview=None, fmt=None):
         else:
             if frozen is None:
                 frozen = last_bg
-                frozen_blur = ImageEnhance.Brightness(frozen.filter(ImageFilter.GaussianBlur(16))).enhance(0.82)
+                frozen_blur = ImageEnhance.Brightness(frozen.filter(ImageFilter.GaussianBlur(16))).enhance(getattr(tpl, "outro_dim", 0.82))
             p = ease_io((fi - body_f) / (0.9 * FPS))
             bg = Image.blend(frozen, frozen_blur, p)
-            z = 1 + 0.10 * ((fi - body_f) / max(1, outro_f))    # slow push so the outro never sits still
+            z = 1 + 0.10 * ((fi - body_f) / max(1, outro_f + banner_f))    # slow push so the outro never sits still
             cw, ch = W / z, H / z
             bg = bg.resize((W, H), Image.BILINEAR, box=((W - cw) / 2, (H - ch) / 2, (W + cw) / 2, (H + ch) / 2))
         frame = bg.convert("RGBA")

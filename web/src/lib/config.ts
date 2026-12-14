@@ -22,11 +22,13 @@ export const TEMPLATES = [
   { id: 11, name: "Holiday", blurb: "Red, green and gold, falling snow and a Happy Holidays outro." },
   { id: 12, name: "Estate", blurb: "Cormorant Garamond caps, tracked wide or italic, with a gold hairline.", private: true },
   { id: 13, name: "Sunshine Coast", blurb: "Airy Florida feel: flowing script, light tracked caps and a soft wave." },
+  { id: 14, name: "Blue", blurb: "Clean bold sans with a blue accent bar, tracked caps and a framed end card.", private: true },
 ] as const;
 
 /** Templates made for one realtor's brand. Only the owner's account and the emails listed here see them. */
 export const PRIVATE_TEMPLATE_EMAILS: Record<number, string[]> = {
   12: [],
+  14: [],
 };
 
 export const TRANSITIONS = [
