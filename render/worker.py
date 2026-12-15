@@ -446,6 +446,12 @@ def submit_clip(shot, index, user_id, orient="h"):
             os.makedirs(d1); os.makedirs(d2)
             body, _ = effects.kling_body("frames", kind, src, d1, "", end_src=via)
             body2, _ = effects.kling_body("frames", kind, via, d2, "", end_src=end_src)
+            fn = FLIGHT_NOTES.get(shot["id"])
+            if fn:   # steer a leg (e.g. fly into the house under the map pin, not the one in the middle)
+                for b, note in ((body, fn[0]), (body2, fn[1])):
+                    if note:
+                        b["prompt"] = note + " One continuous, stable, photorealistic take with natural parallax, no cuts, no morphing."
+                        b["cfg_scale"] = 0.8
             for b in (body, body2):
                 b["negative_prompt"] = b.get("negative_prompt", "") + ", " + am.NEGATIVE
                 b["duration"] = str(CLIP_SECONDS)
@@ -851,6 +857,17 @@ def render_listing(l, extra=None):
         db_insert("renders", made)
         return len(made)
 
+
+# Photo to photo to photo: per-shot wording for leg 1 (start -> middle) and leg 2 (middle -> end); None keeps the stock move.
+FLIGHT_NOTES = {
+    # 34 Calypso Cay (Nate's Destin Airbnb), opening flight: leg 2 flew into the yellow house in the middle of the aerial.
+    # The rental is the one under the red map pin on the LEFT, with the orange-red tile roof.
+    "0cf432c5-e2b2-4a0f-a898-8f3f5b1c01e7": (None,
+        "Aerial real estate shot. The camera starts on this aerial view and glides down and to the LEFT, straight toward "
+        "the house marked by the red map pin on the left side of the frame (the house with the orange-red tile roof "
+        "directly under the pin). It flies only to that pinned house, never toward the yellow houses in the center or "
+        "right, passes through that house's upper balcony and comes out to the final view."),
+}
 
 SHOT_STAGE_NOTES = {}   # one-off placement notes for a clip's "staging" effect, keyed by shot id
 
