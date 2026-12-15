@@ -324,6 +324,8 @@ JOB_OVERRIDES = {
                                              "outro_kicker": "SCHEDULE YOUR SHOWING TODAY"},
     # 621 Baker St (Rocky Spoonts): his "Your Home Sold Guaranteed" banner as a closing card after the end card.
     # Branded walkthroughs only (the MLS version has no end card, so it never shows there).
+    # 34 Calypso Cay, Destin: an Airbnb, so no street address on screen (town only) and a booking end card.
+    "93c96168-a316-418c-ba01-73c5023be457": {"address": "", "outro_kicker": "BOOK YOUR STAY"},
     # Rocky also wants the opening to sit on the Apple Tree Apartments sign for ~2.5s before the first clip moves.
     "88820d7f-1a97-409c-8835-765e856fbfa1": {"hold_first": 2.5, "end_banner": os.path.join(HERE, "oneoff", "rocky-banner.png"),
                                              "end_note": ["Conditions apply", "Contact Rocky Spoonts Real Estate LLC",
