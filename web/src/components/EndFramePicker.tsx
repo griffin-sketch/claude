@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Shot } from "@/lib/types";
 
 /** Start & end frame: choose where this shot's camera ends up, either another photo from the listing or a new upload. */
-export function EndFramePicker({ shot, shots, thumbs, review, onPick, onPickVia, onUpload }: {
+export function EndFramePicker({ shot, shots, thumbs, review, onPick, onPickVia, onUploadVia, onUpload }: {
   shot: Shot;
   shots: Shot[];
   thumbs: Record<string, string>;
@@ -12,9 +12,11 @@ export function EndFramePicker({ shot, shots, thumbs, review, onPick, onPickVia,
   onPick: (path: string | null) => void;
   /** Photo to photo to photo: a middle stop the camera passes through on its way to the end frame. */
   onPickVia?: (path: string | null) => void;
+  onUploadVia?: (file: File) => Promise<void>;
   onUpload: (file: File) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
+  const [viaBusy, setViaBusy] = useState(false);
   const via = shot.via_photo_path ?? null;
   const [stopOpen, setStopOpen] = useState(!!via);
   const i = shots.findIndex((s) => s.id === shot.id);
@@ -99,7 +101,21 @@ export function EndFramePicker({ shot, shots, thumbs, review, onPick, onPickVia,
                   {via ? "Remove the stop" : "Cancel"}
                 </button>
               </div>
-              <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+              {onUploadVia && (
+                <label className={`btn-ghost mt-2 inline-flex cursor-pointer py-1.5 text-xs ${viaBusy ? "opacity-60" : ""}`}>
+                  {viaBusy ? "Uploading…" : via && !shots.some((s) => s.photo_path === via) ? "✓ Uploaded · replace" : "Upload the middle photo"}
+                  <input type="file" accept="image/*,.heic,.heif" className="hidden" disabled={viaBusy}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      setViaBusy(true);
+                      try { await onUploadVia(f); } finally { setViaBusy(false); }
+                    }} />
+                </label>
+              )}
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Or pick one from this listing</p>
+              <ul className="mt-1.5 flex gap-2 overflow-x-auto pb-1">
                 {shots.filter((s) => s.id !== shot.id && s.photo_path !== end).map((s) => {
                   const on = via === s.photo_path;
                   return (

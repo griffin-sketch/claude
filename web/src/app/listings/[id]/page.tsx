@@ -461,6 +461,13 @@ function Editor({ id, user }: { id: string; user: User }) {
             setThumbs((prev) => ({ ...prev, [path]: URL.createObjectURL(f) }));
             await saveShot(sh, status === "review" ? { end_photo_path: path, clip_status: "redo" } : { end_photo_path: path });
           }}
+          onUploadVia={async (f) => {
+            const path = `${user.id}/${id}/via-${crypto.randomUUID()}.${fileExt(f.name)}`;
+            const up = await sb.storage.from("photos").upload(path, f, { contentType: f.type || undefined });
+            if (up.error) return setError(up.error.message);
+            setThumbs((prev) => ({ ...prev, [path]: URL.createObjectURL(f) }));
+            await saveShot(sh, status === "review" ? { via_photo_path: path, clip_status: "redo" } : { via_photo_path: path });
+          }}
         />
       )}
       {sh.effect === "staging" && (
