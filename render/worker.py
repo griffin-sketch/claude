@@ -432,6 +432,22 @@ def submit_clip(shot, index, user_id, orient="h"):
             if len(note) > 2:   # follow this note more strictly
                 body["cfg_scale"] = max(body.get("cfg_scale", 0.5), note[2])
         body["duration"] = str(CLIP_SECONDS)
+        leg2 = None
+        if fx == "frames" and end_src and shot.get("via_photo_path"):
+            # photo to photo to photo: this body goes start -> middle stop, a second one goes middle stop -> end;
+            # step_poll joins the two takes on the shared middle frame into one clip
+            if orient == "v":
+                raise RuntimeError("photo-to-photo-to-photo: the tall videos crop the wide clip")
+            via = storage_get("photos", shot["via_photo_path"], os.path.join(tmp, "via" + os.path.splitext(shot["via_photo_path"])[1]))
+            via = fit_aspect(big_enough(via, os.path.join(tmp, "via-big.jpg")), os.path.join(tmp, "via-fit.jpg"))
+            d1, d2 = os.path.join(tmp, "leg1"), os.path.join(tmp, "leg2")
+            os.makedirs(d1); os.makedirs(d2)
+            body, _ = effects.kling_body("frames", kind, src, d1, "", end_src=via)
+            body2, _ = effects.kling_body("frames", kind, via, d2, "", end_src=end_src)
+            for b in (body, body2):
+                b["negative_prompt"] = b.get("negative_prompt", "") + ", " + am.NEGATIVE
+                b["duration"] = str(CLIP_SECONDS)
+            leg2 = fal_call(f"https://queue.fal.run/{MODEL}", body2)
         r = fal_call(f"https://queue.fal.run/{MODEL}", body)
     if orient == "v":
         db_patch("shots", {"id": shot["id"]}, {"vclip_status": "generating", "vfal_status_url": r["status_url"],
@@ -441,6 +457,9 @@ def submit_clip(shot, index, user_id, orient="h"):
             "clip_status": "generating", "fal_status_url": r["status_url"],
             "fal_response_url": r["response_url"], "clip_attempts": (shot.get("clip_attempts") or 0) + 1,
             "approved": False, "error": None,
+            # (only touched once the column exists: the key comes back on every shot after migration 0033)
+            **({"flight": {"status_url": leg2["status_url"], "response_url": leg2["response_url"]} if leg2 else None}
+               if (leg2 or "flight" in shot) else {}),
         })
     log(f"  shot {index + 1} [{orient}]: submitted [{shot.get('effect') or 'none'} · {shot.get('move') if custom else mv}]")
 
@@ -527,6 +546,14 @@ def step_poll():
                 continue
             if st != "COMPLETED":
                 continue
+            fl = s.get("flight") if orient == "h" else None
+            if fl:   # photo to photo to photo: the second leg has to be done too
+                try:
+                    if fal_call(fl["status_url"]).get("status") != "COMPLETED":
+                        continue
+                except Exception as e:
+                    log("  status check error (leg 2):", e)
+                    continue
             listing = db_get("listings", id=f"eq.{s['listing_id']}")
             if not listing:
                 continue
@@ -539,6 +566,22 @@ def step_poll():
                 with tempfile.TemporaryDirectory() as tmp:
                     dest = os.path.join(tmp, "clip.mp4")
                     _download(url, dest)
+                    if fl:
+                        url2 = (fal_call(fl["response_url"]).get("video") or {}).get("url")
+                        if not url2:
+                            raise RuntimeError("fal.ai returned no video for the second leg")
+                        leg2 = os.path.join(tmp, "leg2.mp4"); _download(url2, leg2)
+                        joined = os.path.join(tmp, "joined.mp4")
+                        # one clip: leg 2 drops its first frame so the shared middle photo isn't shown twice
+                        j = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", dest, "-i", leg2, "-filter_complex",
+                                            "[0:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30,setsar=1[a];"
+                                            "[1:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30,setsar=1,"
+                                            "trim=start_frame=1,setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0[v]",
+                                            "-map", "[v]", "-c:v", "libx264", "-crf", "17", "-preset", "veryfast",
+                                            "-pix_fmt", "yuv420p", joined], capture_output=True, text=True)
+                        if j.returncode != 0 or not os.path.exists(joined):
+                            raise RuntimeError(f"joining the two legs failed: {j.stderr[-200:]}")
+                        dest = joined
                     suffix = "-v" if orient == "v" else ""
                     # a new name for every take, so the page (and any cache) never shows the old clip under the new one
                     path = f"{user_id}/{s['listing_id']}/{s['id']}-{s.get('clip_attempts') or 1}{suffix}-{int(time.time())}.mp4"
@@ -650,6 +693,8 @@ def render_listing(l, extra=None):
                 cut = next((v for (pre, n), v in CLIP_KEEP.items() if (l.get("address") or "").startswith(pre) and n == s["position"] + 1), None)
                 if cut and not s.get("keep"):   # cut short on request (CLIP_KEEP), unless the builder already set a cut
                     s["keep"] = cut
+                if fx == "frames" and s.get("via_photo_path") and not s.get("keep"):
+                    s["keep"] = 10   # photo to photo to photo: both legs play, start to finish
                 if s.get("keep") and float(s["keep"]) >= 9.9:   # "play it all": no auto trim, hold the whole clip
                     shot.pop("keep", None); shot["full"] = True   # the paid-length trim leaves it whole too
                     shot["duration"] = max(shot["duration"], round(engine.probe_duration(p) - 0.1, 2))

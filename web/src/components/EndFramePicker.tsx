@@ -4,15 +4,19 @@ import { useState } from "react";
 import type { Shot } from "@/lib/types";
 
 /** Start & end frame: choose where this shot's camera ends up, either another photo from the listing or a new upload. */
-export function EndFramePicker({ shot, shots, thumbs, review, onPick, onUpload }: {
+export function EndFramePicker({ shot, shots, thumbs, review, onPick, onPickVia, onUpload }: {
   shot: Shot;
   shots: Shot[];
   thumbs: Record<string, string>;
   review: boolean;
   onPick: (path: string | null) => void;
+  /** Photo to photo to photo: a middle stop the camera passes through on its way to the end frame. */
+  onPickVia?: (path: string | null) => void;
   onUpload: (file: File) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
+  const via = shot.via_photo_path ?? null;
+  const [stopOpen, setStopOpen] = useState(!!via);
   const i = shots.findIndex((s) => s.id === shot.id);
   const next = shots[i + 1];
   const end = shot.end_photo_path;
@@ -24,6 +28,12 @@ export function EndFramePicker({ shot, shots, thumbs, review, onPick, onUpload }
         <div className="flex items-center gap-2">
           <Thumb src={thumbs[shot.photo_path]} label="Start" />
           <span aria-hidden className="text-lg text-muted">→</span>
+          {via && (
+            <>
+              <Thumb src={thumbs[via]} label="Then" />
+              <span aria-hidden className="text-lg text-muted">→</span>
+            </>
+          )}
           {end ? <Thumb src={thumbs[end]} label="End" /> : (
             <span className="grid aspect-video w-24 place-items-center rounded-md border-2 border-dashed border-line text-[11px] text-muted">
               Pick an end
@@ -71,6 +81,44 @@ export function EndFramePicker({ shot, shots, thumbs, review, onPick, onUpload }
           );
         })}
       </ul>
+      {onPickVia && (
+        <div className="mt-3 border-t border-line pt-3">
+          {!stopOpen ? (
+            <button type="button" className="btn-ghost py-1.5 text-xs" onClick={() => setStopOpen(true)}>
+              + Add a stop in between (photo to photo to photo)
+            </button>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs leading-relaxed text-ink-soft">
+                  <span className="font-semibold text-ink">Stop in between.</span> The camera flies from this photo
+                  through the middle photo to the end, as one longer clip (about 10 seconds).
+                </p>
+                <button type="button" className="text-xs text-muted underline"
+                  onClick={() => { setStopOpen(false); if (via) onPickVia(null); }}>
+                  {via ? "Remove the stop" : "Cancel"}
+                </button>
+              </div>
+              <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {shots.filter((s) => s.id !== shot.id && s.photo_path !== end).map((s) => {
+                  const on = via === s.photo_path;
+                  return (
+                    <li key={s.id} className="shrink-0">
+                      <button type="button" aria-pressed={on} onClick={() => onPickVia(on ? null : s.photo_path)}
+                        className={`relative block w-20 overflow-hidden rounded-md border-2 ${on ? "border-ink" : "border-transparent hover:border-line"}`}>
+                        <span className="block aspect-video bg-line">
+                          {thumbs[s.photo_path] && <img src={thumbs[s.photo_path]} alt="" className="h-full w-full object-cover" />}
+                        </span>
+                        <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">#{shots.indexOf(s) + 1}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

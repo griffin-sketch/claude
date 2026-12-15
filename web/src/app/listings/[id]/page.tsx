@@ -169,7 +169,7 @@ function Editor({ id, user }: { id: string; user: User }) {
 
   // Signed URLs for photo thumbnails, clips and finished videos.
   useEffect(() => {
-    const need = [...new Set(shots.flatMap((s) => [s.photo_path, s.end_photo_path ?? ""]))].filter((p) => p && !thumbs[p]);
+    const need = [...new Set(shots.flatMap((s) => [s.photo_path, s.end_photo_path ?? "", s.via_photo_path ?? ""]))].filter((p) => p && !thumbs[p]);
     if (need.length) {
       sb.storage
         .from("photos")
@@ -452,6 +452,8 @@ function Editor({ id, user }: { id: string; user: User }) {
           review={status === "review"}
           onPick={(end_photo_path) =>
             saveShot(sh, status === "review" ? { end_photo_path, clip_status: "redo" } : { end_photo_path })}
+          onPickVia={(via_photo_path) =>
+            saveShot(sh, status === "review" ? { via_photo_path, clip_status: "redo" } : { via_photo_path })}
           onUpload={async (f) => {
             const path = `${user.id}/${id}/end-${crypto.randomUUID()}.${fileExt(f.name)}`;
             const up = await sb.storage.from("photos").upload(path, f, { contentType: f.type || undefined });
