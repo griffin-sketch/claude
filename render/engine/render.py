@@ -1564,6 +1564,11 @@ def build_timeline(job, base):
                 for k in range(n): pos.append(pos[-1] + 1 + (P - 1) * (1 - k / n) ** 2)
                 pos = [v * (S - 1) / pos[-1] for v in pos]
                 seg.update(dur=n / FPS, r_in=False, r_out=False, speed=1.0, ramp_curve=pos)
+            hold = float(job.get("hold_first") or 0) if i == 0 else 0.0
+            if hold > 0 and not seg.get("ramp_curve") and speed == 1.0:
+                # sit on the clip's first frame (e.g. the property sign) for a few seconds, then let it play
+                h = int(round(hold * FPS))
+                seg.update(dur=(n + h) / FPS, r_in=False, ramp_curve=[0] * h + list(range(n + 1)))
             segs.append(seg)
         else:
             d = float(s.get("duration") or (5.2 if i == 0 else 3.8))
