@@ -140,8 +140,8 @@ def fetch(url, dest):
             for c in r.iter_content(1 << 20): f.write(c)
     return dest
 
-def edit(src, prompt, dest):
-    res = run(EDIT_MODEL, {"prompt": prompt, "image_urls": [data_uri(src)], "num_images": 1, "output_format": "jpeg"})
+def edit(src, prompt, dest, model=None):
+    res = run(model or EDIT_MODEL, {"prompt": prompt, "image_urls": [data_uri(src)], "num_images": 1, "output_format": "jpeg"})
     return fetch(res["images"][0]["url"], dest)
 
 # ------------------------------------------------------------------ centered vertical
@@ -189,7 +189,9 @@ def kling_body(effect, kind, src, tmpdir, base_prompt, stage_style="modern", sta
                 "negative_prompt": NEG_FX, "cfg_scale": 0.6}, stage
     if effect == "staging":
         import staging
-        staged = edit(src, staging.prompt(stage_style, stage_room) + (" " + stage_note if stage_note else ""), os.path.join(tmpdir, "fx_staged.jpg"))
+        # a placement note needs the stronger model: the base one kept walling over a doorway the note said to keep
+        staged = edit(src, staging.prompt(stage_style, stage_room) + (" " + stage_note if stage_note else ""),
+                      os.path.join(tmpdir, "fx_staged.jpg"), staging.PHOTO_MODEL if stage_note else None)
         return {"prompt": STAGING_MOTION, "image_url": data_uri(src), "tail_image_url": data_uri(staged),
                 "negative_prompt": NEG_FX, "cfg_scale": 0.6}, staged
     if effect == "dusk":
