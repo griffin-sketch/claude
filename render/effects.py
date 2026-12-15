@@ -172,7 +172,7 @@ def make_vertical(src, kind, dest):
     return dest
 
 # ------------------------------------------------------------------ build the Kling request
-def kling_body(effect, kind, src, tmpdir, base_prompt, stage_style="modern", stage_room="auto", end_src=None, stage_note=""):
+def kling_body(effect, kind, src, tmpdir, base_prompt, stage_style="modern", stage_room="auto", end_src=None, stage_note="", staged_src=None):
     """Returns (body, extra_image_path or None). src is the (already vertical, if needed) photo.
     end_src: the end frame for "frames" (already vertical, if needed)."""
     effect = effect if effect in EFFECTS else "none"
@@ -189,9 +189,11 @@ def kling_body(effect, kind, src, tmpdir, base_prompt, stage_style="modern", sta
                 "negative_prompt": NEG_FX, "cfg_scale": 0.6}, stage
     if effect == "staging":
         import staging
-        # a placement note needs the stronger model: the base one kept walling over a doorway the note said to keep
-        staged = edit(src, staging.prompt(stage_style, stage_room) + (" " + stage_note if stage_note else ""),
-                      os.path.join(tmpdir, "fx_staged.jpg"), staging.PHOTO_MODEL if stage_note else None)
+        if staged_src:   # a staged photo already made and checked (worker SHOT_STAGED_END): don't re-roll it
+            staged = staged_src
+        else:
+            staged = edit(src, staging.prompt(stage_style, stage_room) + (" " + stage_note if stage_note else ""),
+                          os.path.join(tmpdir, "fx_staged.jpg"))
         return {"prompt": STAGING_MOTION, "image_url": data_uri(src), "tail_image_url": data_uri(staged),
                 "negative_prompt": NEG_FX, "cfg_scale": 0.6}, staged
     if effect == "dusk":

@@ -398,7 +398,7 @@ def submit_clip(shot, index, user_id, orient="h"):
         fx = shot.get("effect") or "none"
         body, _ = effects.kling_body(fx, kind, src, tmp, f"{base} {cam}",
                                      shot.get("stage_style") or "modern", shot.get("stage_room") or "auto", end_src,
-                                     SHOT_STAGE_NOTES.get(shot["id"], ""))
+                                     SHOT_STAGE_NOTES.get(shot["id"], ""), staged_end(shot, orient, tmp))
         if chosen and fx not in ("none", "reveal", "frames"):
             body["prompt"] += " Camera direction: " + cam
         if (shot.get("error") or "").startswith("static") and orient == "h":
@@ -799,21 +799,32 @@ def render_listing(l, extra=None):
         return len(made)
 
 
-SHOT_STAGE_NOTES = {   # one-off placement fixes for a clip's "staging" effect, keyed by shot id
-    # 621 Baker St, clip 3 (living area): the sofa kept landing against the back wall, blocking the hallway doorway
-    "865dd7d5-047d-4f53-80f9-f27f2d1f1da6": (
-        "Architecture is fixed: the open hallway doorway in the back wall (the dark opening just left of center, with "
-        "the vent above it) must stay exactly where it is, fully visible and open, showing the hallway and doors "
-        "behind it. Do not cover, move, shrink or fill in that doorway, and do not add any wall over it. "
-        "Placement: put the sofa against the back wall section to the LEFT of that doorway (between the left corner of "
-        "the room and the doorway), with the sofa's right end stopping well short of the doorway's left edge. Put an "
-        "end table and lamp at the sofa's left end, the coffee table and rug in front of the sofa, and one or two "
-        "accent chairs angled toward it on the right side of the rug. Keep the floor in front of the doorway and the "
-        "walkway from the doorway to the kitchen completely clear. Leave the kitchen, the refrigerator and the "
-        "right-hand window wall unchanged."),
+SHOT_STAGE_NOTES = {}   # one-off placement notes for a clip's "staging" effect, keyed by shot id
+
+# A clip's "staging" effect ends on a staged photo already made (and checked) on the Staging page, instead of a fresh
+# roll every redo: shot id -> staging id. Wide clips only; the tall clip still stages on its own.
+SHOT_STAGED_END = {
+    "865dd7d5-047d-4f53-80f9-f27f2d1f1da6": "122c98ae-a174-4409-81dd-1f2fe2fd0679",   # 621 Baker St clip 3 (sofa on left wall)
 }
 
+def staged_end(shot, orient, tmp):
+    sid = SHOT_STAGED_END.get(shot["id"])
+    if not sid or orient != "h" or (shot.get("effect") or "") != "staging":
+        return None
+    st = (db_get("stagings", id=f"eq.{sid}") or [{}])[0]
+    if not st.get("result_path"):
+        return None
+    return storage_get("staged-full", st["result_path"], os.path.join(tmp, "staged-end.jpg"))
+
 STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed by staging id
+    # 621 Baker St living area (clip 3): the sofa kept landing in front of the hallway doorway in the back wall
+    "122c98ae-a174-4409-81dd-1f2fe2fd0679": (
+        "Placement: put the sofa flat against the LEFT side wall (the long wall along the left edge of the photo, "
+        "running toward the camera), facing right into the room, with an end table and lamp beside it. Put the rug and "
+        "coffee table in front of the sofa in the open floor, and two accent chairs on the far side of the rug facing "
+        "the sofa. The open hallway doorway in the back wall (left of center, under the vent) must stay exactly as it "
+        "is: fully visible, open, nothing in front of it or beside it, and the floor from it to the kitchen clear. "
+        "Do not move or change any wall, doorway, the kitchen, the refrigerator or the window wall on the right."),
     "181b3b06-f3e4-4c3d-b4e0-327f4409a337": (
         "Placement: put the bed with its headboard flat against the LEFT wall of the room (the wall on the left side of "
         "the photo), the bed extending out from that wall toward the right, with a nightstand on each side of the "
