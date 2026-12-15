@@ -397,7 +397,8 @@ def submit_clip(shot, index, user_id, orient="h"):
             cam = am.MOVES.get(mv, am.MOVES["push"]); base = am.BASE
         fx = shot.get("effect") or "none"
         body, _ = effects.kling_body(fx, kind, src, tmp, f"{base} {cam}",
-                                     shot.get("stage_style") or "modern", shot.get("stage_room") or "auto", end_src)
+                                     shot.get("stage_style") or "modern", shot.get("stage_room") or "auto", end_src,
+                                     SHOT_STAGE_NOTES.get(shot["id"], ""))
         if chosen and fx not in ("none", "reveal", "frames"):
             body["prompt"] += " Camera direction: " + cam
         if (shot.get("error") or "").startswith("static") and orient == "h":
@@ -797,6 +798,17 @@ def render_listing(l, extra=None):
         db_insert("renders", made)
         return len(made)
 
+
+SHOT_STAGE_NOTES = {   # one-off placement fixes for a clip's "staging" effect, keyed by shot id
+    # 621 Baker St, clip 3 (living area): the sofa kept landing against the back wall, blocking the hallway doorway
+    "865dd7d5-047d-4f53-80f9-f27f2d1f1da6": (
+        "Placement: put the sofa flat against the LEFT side wall of the room (the long wall running along the left edge "
+        "of the photo, toward the camera), facing right into the room, with an end table at one end of it. Put the "
+        "coffee table and rug in front of the sofa, out in the open floor, and two accent chairs across from the sofa, "
+        "facing it. The back wall must stay bare of seating: nothing may stand in front of or beside the open hallway "
+        "doorway in the back wall, and keep the walkway from that doorway to the kitchen completely clear. Leave the "
+        "kitchen area, the refrigerator and the right-hand window wall unchanged."),
+}
 
 STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed by staging id
     "181b3b06-f3e4-4c3d-b4e0-327f4409a337": (
