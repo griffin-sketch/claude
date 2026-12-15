@@ -100,10 +100,22 @@ export async function POST(request: Request) {
       }
       return Response.json({ status: ed.status, error: ed.error, url, download });
     }
-    const [{ data: listings }, { data: shots }, { data: renders }, { data: profiles }, users] = await Promise.all([
+    // Supabase returns at most 1,000 rows per request, so read shots and renders in pages: past 1,000 shots the
+    // newest listings were dropping out and showing no clips and no AI cost.
+    const allRows = async <T,>(table: string, cols: string): Promise<T[]> => {
+      const out: T[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db.from(table).select(cols).order("id").range(from, from + 999);
+        if (error) throw new HttpError(500, error.message);
+        out.push(...((data ?? []) as T[]));
+        if (!data || data.length < 1000) return out;
+      }
+    };
+    type ShotRow = { listing_id: string; clip_status: string; clip_attempts: number | null; vclip_status: string | null; effect: string | null };
+    const [{ data: listings }, shots, renders, { data: profiles }, users] = await Promise.all([
       db.from("listings").select("*").order("created_at", { ascending: false }).limit(300),
-      db.from("shots").select("listing_id, clip_status, clip_attempts, vclip_status, effect"),
-      db.from("renders").select("listing_id, version"),
+      allRows<ShotRow>("shots", "id, listing_id, clip_status, clip_attempts, vclip_status, effect"),
+      allRows<{ listing_id: string; version: number | null }>("renders", "id, listing_id, version"),
       db.from("profiles").select("id, full_name, company, brokerage, phone, account_type, plan, plan_interval, plan_status, credits"),
       db.auth.admin.listUsers({ perPage: 1000 }),
     ]);
