@@ -322,6 +322,11 @@ JOB_OVERRIDES = {
     # address and "Schedule your showing today", no agent name or phone.
     "a33df573-4a05-4cd6-9e67-2c79673dac6c": {"title_until": 3.0, "outro": "simple",
                                              "outro_kicker": "SCHEDULE YOUR SHOWING TODAY"},
+    # 621 Baker St (Rocky Spoonts): his "Your Home Sold Guaranteed" banner as a closing card after the end card.
+    # Branded walkthroughs only (the MLS version has no end card, so it never shows there).
+    "88820d7f-1a97-409c-8835-765e856fbfa1": {"end_banner": os.path.join(HERE, "oneoff", "rocky-banner.png"),
+                                             "end_note": ["Conditions apply", "Contact Rocky Spoonts Real Estate LLC",
+                                                          "for full program terms and eligibility"]},
 }
 # Clips cut short on request: (address prefix, clip number as shown in the builder) -> seconds of the clip used.
 CLIP_KEEP = {
@@ -747,7 +752,7 @@ def render_listing(l, extra=None):
             kind, fmt = item["kind"], item["fmt"]
             j = item["job"]
             if kind != "tour" and not extra:   # a paid length is for the walkthrough; Reels keep their own lengths
-                j = {k: v for k, v in j.items() if k not in ("min_seconds", "max_seconds")}
+                j = {k: v for k, v in j.items() if k not in ("min_seconds", "max_seconds", "end_banner")}
             if fmt == "9:16":   # true vertical clips where we have them; elsewhere crop the wide clip around the realtor's frame
                 j = dict(j, shots=[dict(sh, path=vpath[sh["path"]], focus=None, crop=None) if sh["path"] in vpath else sh for sh in j["shots"]])
             else:               # the wide videos always show the whole frame
