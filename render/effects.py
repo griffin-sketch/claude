@@ -89,6 +89,8 @@ MOTION_ONLY = {
 }
 FRAMES_MOTION = ("A smooth, continuous real estate walkthrough shot: the camera physically travels through the home from the "
                  "first view to the second view, as if gliding between the rooms, with natural parallax and steady motion. "
+                 "If the second view is wider or farther away (for example a close-up of a front door ending on the whole "
+                 "house), the camera pulls straight back and rises slightly to reveal it, never flying forward first. "
                  "It ends exactly on the second view. Photorealistic, stable, one continuous take, no cuts, no morphing.")
 NEG_FRAMES = "cut, jump cut, morphing, warping, melting walls, people, text, watermark, blur, low quality"
 NEG_FX = "people, workers, hands, text, watermark, warping, melting, morphing walls, blur, low quality, cartoon"
