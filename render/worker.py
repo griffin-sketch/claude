@@ -802,12 +802,15 @@ def render_listing(l, extra=None):
 SHOT_STAGE_NOTES = {   # one-off placement fixes for a clip's "staging" effect, keyed by shot id
     # 621 Baker St, clip 3 (living area): the sofa kept landing against the back wall, blocking the hallway doorway
     "865dd7d5-047d-4f53-80f9-f27f2d1f1da6": (
-        "Placement: put the sofa flat against the LEFT side wall of the room (the long wall running along the left edge "
-        "of the photo, toward the camera), facing right into the room, with an end table at one end of it. Put the "
-        "coffee table and rug in front of the sofa, out in the open floor, and two accent chairs across from the sofa, "
-        "facing it. The back wall must stay bare of seating: nothing may stand in front of or beside the open hallway "
-        "doorway in the back wall, and keep the walkway from that doorway to the kitchen completely clear. Leave the "
-        "kitchen area, the refrigerator and the right-hand window wall unchanged."),
+        "Architecture is fixed: the open hallway doorway in the back wall (the dark opening just left of center, with "
+        "the vent above it) must stay exactly where it is, fully visible and open, showing the hallway and doors "
+        "behind it. Do not cover, move, shrink or fill in that doorway, and do not add any wall over it. "
+        "Placement: put the sofa against the back wall section to the LEFT of that doorway (between the left corner of "
+        "the room and the doorway), with the sofa's right end stopping well short of the doorway's left edge. Put an "
+        "end table and lamp at the sofa's left end, the coffee table and rug in front of the sofa, and one or two "
+        "accent chairs angled toward it on the right side of the rug. Keep the floor in front of the doorway and the "
+        "walkway from the doorway to the kitchen completely clear. Leave the kitchen, the refrigerator and the "
+        "right-hand window wall unchanged."),
 }
 
 STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed by staging id
