@@ -863,11 +863,11 @@ def render_listing(l, extra=None):
 
 # Start & end frame clips: extra camera direction for one shot, added to the prompt (wide clips).
 FRAME_NOTES = {
-    # 125 Serene Hilltop Cir, opening aerial: the driveway is on the right, so orbit right and swing round to the front.
+    # 125 Serene Hilltop Cir, opening clip: starts on the front of the house and lifts up into the drone view of the lot.
     "1c7cb57e-1d05-4c00-9af5-6e2038534403":
-        "Camera direction: the camera orbits around the house to the RIGHT, arcing over the driveway on the right side "
-        "of the frame, while turning LEFT to keep the house centered, so it swings around to face the front of the house "
-        "and ends exactly on the second view. One smooth continuous arc, no cut, never flying into the house.",
+        "Camera direction: starting in front of the house, the camera pulls back and rises smoothly up into the sky, "
+        "tilting down as it climbs, until it is looking straight down on the house and lot, ending exactly on the second "
+        "view. One smooth continuous drone lift, no cut, never flying into the house.",
 }
 
 # Photo to photo to photo: per-shot wording for leg 1 (start -> middle) and leg 2 (middle -> end); None keeps the stock move.
