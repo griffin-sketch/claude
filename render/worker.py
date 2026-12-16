@@ -863,11 +863,6 @@ def render_listing(l, extra=None):
 
 # Start & end frame clips: extra camera direction for one shot, added to the prompt (wide clips).
 FRAME_NOTES = {
-    # 125 Serene Hilltop Cir, opening clip: starts on the front of the house and lifts up into the drone view of the lot.
-    "1c7cb57e-1d05-4c00-9af5-6e2038534403":
-        "Camera direction: starting in front of the house, the camera pulls back and rises smoothly up into the sky, "
-        "tilting down as it climbs, until it is looking straight down on the house and lot, ending exactly on the second "
-        "view. One smooth continuous drone lift, no cut, never flying into the house.",
 }
 
 # Photo to photo to photo: per-shot wording for leg 1 (start -> middle) and leg 2 (middle -> end); None keeps the stock move.
