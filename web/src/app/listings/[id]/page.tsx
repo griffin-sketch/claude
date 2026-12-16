@@ -302,6 +302,22 @@ function Editor({ id, user }: { id: string; user: User }) {
     setShots((prev) => [...prev, ...added]);
   }
 
+  // After clips are made: upload a new photo and make just its clip. It goes at the end; the other clips stay as they are.
+  async function addClip(file: File) {
+    if (shots.length >= MAX_PHOTOS) return setError(`A listing can have up to ${MAX_PHOTOS} photos.`);
+    setUploading(1);
+    const path = `${user.id}/${id}/${crypto.randomUUID()}.${fileExt(file.name)}`;
+    const up = await sb.storage.from("photos").upload(path, file, { contentType: file.type || undefined });
+    if (up.error) { setUploading(0); return setError(`${file.name}: ${up.error.message}`); }
+    const pos = shots.length ? Math.max(...shots.map((s) => s.position)) + 1 : 0;
+    const { data, error } = await sb.from("shots")
+      .insert({ listing_id: id, position: pos, photo_path: path, label: "", clip_status: "redo" }).select("*").single();
+    setUploading(0);
+    if (error || !data) return setError(error?.message ?? "Could not add the photo.");
+    setThumbs((prev) => ({ ...prev, [path]: URL.createObjectURL(file) }));
+    setShots((prev) => [...prev, data as Shot]);
+  }
+
   // Save a new play order. Clips stay attached to their photo, so reordering never remakes anything.
   async function saveOrder(next: Shot[]) {
     const before = new Map(shots.map((s) => [s.id, s.position]));
@@ -1231,6 +1247,17 @@ function Editor({ id, user }: { id: string; user: User }) {
                 );
               })}
             </ol>
+            {preview === "wide" && shots.length < MAX_PHOTOS && (
+              <label className={`mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line px-4 py-4 text-sm font-semibold text-ink-soft transition hover:border-ink-soft ${uploading ? "pointer-events-none opacity-60" : ""}`}>
+                <span aria-hidden>+</span>
+                {uploading ? "Adding your photo…" : "Add a clip from a new photo"}
+                <input type="file" accept="image/*,.heic,.heif" className="hidden" disabled={!!uploading}
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) addClip(f); e.target.value = ""; }} />
+              </label>
+            )}
+            {preview === "wide" && (
+              <p className="mt-1 text-center text-xs text-muted">The new clip goes at the end. Your other clips stay as they are.</p>
+            )}
           </section>
           {packSection}
         </>
