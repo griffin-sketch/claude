@@ -409,6 +409,9 @@ def submit_clip(shot, index, user_id, orient="h"):
                                      SHOT_STAGE_NOTES.get(shot["id"], ""), staged_end(shot, orient, tmp))
         if chosen and fx not in ("none", "reveal", "frames"):
             body["prompt"] += " Camera direction: " + cam
+        if fx == "frames" and orient == "h" and shot["id"] in FRAME_NOTES:
+            body["prompt"] += " " + FRAME_NOTES[shot["id"]]
+            body["cfg_scale"] = max(body.get("cfg_scale", 0.6), 0.8)
         if (shot.get("error") or "").startswith("static") and orient == "h":
             body["prompt"] += am.EXT_BOOST if outside else BOOST   # the last take barely moved
             body["cfg_scale"] = max(body.get("cfg_scale", 0.6), 0.8)
@@ -857,6 +860,15 @@ def render_listing(l, extra=None):
         db_insert("renders", made)
         return len(made)
 
+
+# Start & end frame clips: extra camera direction for one shot, added to the prompt (wide clips).
+FRAME_NOTES = {
+    # 125 Serene Hilltop Cir, opening aerial: the driveway is on the right, so orbit right and swing round to the front.
+    "1c7cb57e-1d05-4c00-9af5-6e2038534403":
+        "Camera direction: the camera orbits around the house to the RIGHT, arcing over the driveway on the right side "
+        "of the frame, while turning LEFT to keep the house centered, so it swings around to face the front of the house "
+        "and ends exactly on the second view. One smooth continuous arc, no cut, never flying into the house.",
+}
 
 # Photo to photo to photo: per-shot wording for leg 1 (start -> middle) and leg 2 (middle -> end); None keeps the stock move.
 FLIGHT_NOTES = {
