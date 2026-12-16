@@ -894,6 +894,15 @@ def staged_end(shot, orient, tmp):
     return storage_get("staged-full", st["result_path"], os.path.join(tmp, "staged-end.jpg"))
 
 STAGING_NOTES = {   # one-off placement fixes for a single staged photo, keyed by staging id
+    # Bedroom (Dec 16): the first take turned it into a different room, adding a window and walling over both doorways.
+    "fa3283e1-f2d8-43b3-aece-415e46ac619f": (
+        "KEEP THE ROOM EXACTLY AS PHOTOGRAPHED: same camera angle and framing, same walls, crown molding, ceiling fan, "
+        "vent, outlets, light switches and wood floor. The open door on the left leading into the hallway stays fully "
+        "visible and open, and the open white double doors on the right side of the back wall stay fully visible and "
+        "open. There is NO window in this room: do not add any window, blinds or curtains. Do not add, remove or move "
+        "any wall or doorway. Furniture: a bed with its headboard against the right-hand wall (to the right of the "
+        "double doors), two nightstands with lamps, a rug under the bed, and a low dresser against the left wall near "
+        "the camera, all clear of both doorways."),
     # 621 Baker St living area (clip 3): the sofa kept landing in front of the hallway doorway in the back wall
     "122c98ae-a174-4409-81dd-1f2fe2fd0679": (
         "Placement: put the sofa flat against the LEFT side wall (the long wall along the left edge of the photo, "
