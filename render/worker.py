@@ -235,6 +235,12 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
+    ("1675 Temple Ter", 3): ("Show only the space that is in the photo. The camera makes a slow, gentle move within this "
+                             "room and stays inside it the whole time. Every wall, doorway and opening stays exactly as "
+                             "in the photo: do not create any hallway, corridor, passage, new doorway or new room, and "
+                             "never travel through a wall or opening into a space that isn't shown.",
+                             "hallway, corridor, passageway, new doorway, new room, imaginary room, extra rooms, walking "
+                             "down a hall, flying through a wall, ", 0.85),
     ("21515 San Luis Pass", 1): ("The white garage door is closed and stays completely shut and motionless from the first "
                                  "frame to the last: it never rises, opens, lifts or moves, and no door on the house opens. "
                                  "The camera pulls straight back and rises up away from this house in one smooth continuous "
@@ -348,7 +354,7 @@ def clip_note(shot):
         try:
             l = db_get("listings", id=f"eq.{lid}", select="address")
             addr = (l[0].get("address") or "") if l else ""
-            rules = {n: v for (pre, n), v in CLIP_NOTES.items() if addr.startswith(pre)}
+            rules = {n: v for (pre, n), v in CLIP_NOTES.items() if addr.lower().startswith(pre.lower())}
             if rules:
                 order = [x["id"] for x in db_get("shots", listing_id=f"eq.{lid}", select="id,position", order="position")]
                 found = {order[n - 1]: v for n, v in rules.items() if n <= len(order)}
