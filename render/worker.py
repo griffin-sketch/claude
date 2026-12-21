@@ -235,6 +235,11 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
+    ("1123 E Ross", 4): ("Keep the room exactly as in the photo: the back wall is a plain wall with NO window, and the "
+                         "glass sliding door stays on the right side the whole time. Slow, gentle move that stays in "
+                         "this dining area. Do not add, move or remove any window, door or opening.",
+                         "new window, added window, window on back wall, disappearing door, sliding door vanishing, "
+                         "extra opening, new room, ", 0.85),
     ("1675 Temple Ter", 3): ("Show only the space that is in the photo. The camera makes a slow, gentle move within this "
                              "room and stays inside it the whole time. Every wall, doorway and opening stays exactly as "
                              "in the photo: do not create any hallway, corridor, passage, new doorway or new room, and "
