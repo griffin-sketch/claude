@@ -119,6 +119,12 @@ function Editor({ id, user }: { id: string; user: User }) {
     setNaming(null);
   }
 
+  /** Name only the photos that don't have a room name yet (skips the opening shot). */
+  async function nameBlank(style = nameStyle) {
+    const blank = shots.filter((s, i) => i > 0 && !(s.label ?? "").trim());
+    for (const sh of blank) await nameRooms(sh.id, style);
+  }
+
   const load = useCallback(async () => {
     const [{ data: l, error: le }, { data: s }, { data: r }] = await Promise.all([
       sb.from("listings").select("*").eq("id", id).single(),
@@ -841,6 +847,11 @@ function Editor({ id, user }: { id: string; user: User }) {
                         ✨ {name}
                       </button>
                     ))}
+                    {shots.some((s, i) => i > 0 && !(s.label ?? "").trim()) && shots.some((s, i) => i > 0 && (s.label ?? "").trim()) && (
+                      <button type="button" className="btn-ghost !py-2 text-sm" disabled={!!naming} onClick={() => nameBlank()}>
+                        Name only the blank ones
+                      </button>
+                    )}
                   </>
                 )}
               </span>
@@ -1405,9 +1416,9 @@ function RoomName({ shot, disabled, onSave, rewriting, onRewrite }: {
     <div className={`flex flex-col gap-1.5 ${rewriting ? "animate-pulse" : ""}`}>
       <ShotField disabled={disabled} list="rooms" placeholder="Room name" value={shot.label}
         onSave={(v) => onSave({ label: v })} />
-      {onRewrite && !disabled && shot.label && (
+      {onRewrite && !disabled && (
         <button type="button" onClick={onRewrite} className="self-start px-1 text-xs font-medium text-ink-soft hover:text-ink">
-          ↻ Try another name
+          {shot.label ? "↻ Try another name" : "✨ Name this room"}
         </button>
       )}
       {showDetail ? (
