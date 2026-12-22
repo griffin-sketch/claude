@@ -1088,6 +1088,14 @@ def step_ai_edits():
         list(pool.map(_ai_edit, todo))
 
 
+# ai_edits id -> storage path of a reference photo passed as the second image (e.g. match holiday decor across two shots).
+EDIT_REFS = {
+    # Drone shot decorated to match the decorated front photo (listing 3b82779e, clip 1 photo-to-photo).
+    "a1c0e5d0-0000-4000-8000-000000001223":
+        "91ebe364-2cdc-46b5-a0f0-1a9d98e560f6/edits/a1c0e5d0-0000-4000-8000-000000001222-1.png",
+}
+
+
 def _ai_edit(ed):
     if True:
         n = (ed.get("attempts") or 0) + 1
@@ -1097,7 +1105,10 @@ def _ai_edit(ed):
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 src = storage_get("photos", ed["source_path"], os.path.join(tmp, "src"))
-                res = effects.run(EDIT_MODEL, {"prompt": ed["prompt"], "image_urls": [effects.data_uri(src)], "num_images": 1,
+                urls = [effects.data_uri(src)]
+                if ed["id"] in EDIT_REFS:   # match another decorated photo of the same home (2nd image = reference)
+                    urls.append(effects.data_uri(storage_get("photos", EDIT_REFS[ed["id"]], os.path.join(tmp, "ref"))))
+                res = effects.run(EDIT_MODEL, {"prompt": ed["prompt"], "image_urls": urls, "num_images": 1,
                                                "resolution": "2K", "output_format": "png"}, timeout=300)
                 out = effects.fetch(res["images"][0]["url"], os.path.join(tmp, "out.png"))
                 path = f"{ed['user_id']}/edits/{ed['id']}-{n}.png"
