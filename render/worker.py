@@ -436,8 +436,9 @@ def submit_clip(shot, index, user_id, orient="h"):
         if fx == "frames" and orient == "h" and shot["id"] in FRAME_PROMPTS:
             body["prompt"] = FRAME_PROMPTS[shot["id"]]   # full replacement: the stock walk-through-the-home wording doesn't fit
             body["cfg_scale"] = max(body.get("cfg_scale", 0.6), 0.8)
-        elif fx == "frames" and orient == "h" and shot["id"] in FRAME_NOTES:
+        elif fx == "frames" and shot["id"] in FRAME_NOTES:
             body["prompt"] += " " + FRAME_NOTES[shot["id"]]
+            body["negative_prompt"] = "garage door opening, doors opening, objects moving, " + body.get("negative_prompt", "")
             body["cfg_scale"] = max(body.get("cfg_scale", 0.6), 0.8)
         if (shot.get("error") or "").startswith("static") and orient == "h":
             body["prompt"] += am.EXT_BOOST if outside else BOOST   # the last take barely moved
@@ -890,6 +891,9 @@ def render_listing(l, extra=None):
 
 # Start & end frame clips: extra camera direction for one shot, added to the prompt (wide clips).
 FRAME_NOTES = {
+    # 1158 Creek Valley Ct opening clip: the garage door kept opening.
+    "b69b1acf-eeec-4e9c-b5c2-68487a2b92b3": ("The garage door stays fully closed the entire time and never opens, rises or moves. "
+                                             "All doors and windows of the house stay exactly as in the photos."),
 }
 
 # Frames clips whose whole prompt is replaced (wide only).
