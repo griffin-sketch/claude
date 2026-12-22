@@ -235,6 +235,19 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
+    ("7351 Kinghurst", 2): ("The camera moves slowly straight forward toward the sliding glass doors on the back wall, in one "
+                            "steady push, no turning or panning. The decorated Christmas tree with its presents stays exactly "
+                            "where it is and stays fully visible and lit the whole time. The room, walls, chandelier and "
+                            "doors stay exactly as in the photo.",
+                            "tree disappearing, tree changing, turning, panning, new rooms, extra doors, ", 0.85),
+    ("7351 Kinghurst", 5): ("Slow, gentle move that stays inside this bathroom the whole time, showing the vanity, mirror and "
+                            "glass shower exactly as in the photo. Do not move toward or through any doorway, and do not "
+                            "create a hallway, corridor, new door or new room.",
+                            "hallway, corridor, passageway, new doorway, new room, walking through a door, ", 0.85),
+    ("7351 Kinghurst", 9): ("This is an indoor billiards room with pool tables on carpet. Slow, gentle move across the room "
+                            "showing the billiard tables, carpet, walls and windows exactly as in the photo. There is no water "
+                            "anywhere in this room: never add a swimming pool, water or a hot tub.",
+                            "swimming pool, pool water, water, hot tub, spa, blue water, new rooms, ", 0.85),
     ("1123 E Ross", 4): ("Keep the room exactly as in the photo: the back wall is a plain wall with NO window, and the "
                          "glass sliding door stays on the right side the whole time. Slow, gentle move that stays in "
                          "this dining area. Do not add, move or remove any window, door or opening.",
