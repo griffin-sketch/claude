@@ -433,7 +433,7 @@ def submit_clip(shot, index, user_id, orient="h"):
                                      SHOT_STAGE_NOTES.get(shot["id"], ""), staged_end(shot, orient, tmp))
         if chosen and fx not in ("none", "reveal", "frames"):
             body["prompt"] += " Camera direction: " + cam
-        if fx == "frames" and orient == "h" and shot["id"] in FRAME_PROMPTS:
+        if fx == "frames" and shot["id"] in FRAME_PROMPTS:
             body["prompt"] = FRAME_PROMPTS[shot["id"]]   # full replacement: the stock walk-through-the-home wording doesn't fit
             body["cfg_scale"] = max(body.get("cfg_scale", 0.6), 0.8)
         elif fx == "frames" and shot["id"] in FRAME_NOTES:
@@ -898,6 +898,20 @@ FRAME_NOTES = {
 
 # Frames clips whose whole prompt is replaced (wide only).
 FRAME_PROMPTS = {
+    # 1360 Stratford Rd intro: close on the front door, pull back to reveal the whole house.
+    "c0bd87b8-635a-437f-82e6-45a4dd2beb6d": (
+        "A smooth exterior real estate shot. The camera starts close on the front door and entry porch exactly as in "
+        "the first view, then slowly dollies straight backward and slightly up, away from the house, revealing the "
+        "full front of the home, until it settles on the whole house exactly as in the second view. Steady pull-back "
+        "only, no turning, no flying into the house, no doors opening. The house keeps its exact shape, roofline, "
+        "windows, colors and landscaping the whole time. Photorealistic, stable, one continuous take, no cuts, no morphing."),
+    # 1360 Stratford Rd outro: start on the pool, pull back and rise into a high drone shot.
+    "9f73a287-e0ce-4d48-91f6-a79c3a60e311": (
+        "A smooth aerial real estate shot. The camera starts on the backyard pool and paver deck exactly as in the "
+        "first view, then pulls back and rises steadily up into the sky like a drone, revealing the whole property "
+        "from above, until it settles on the high aerial view exactly as in the second view. Continuous backward and "
+        "upward motion only, no spinning, no diving down. The pool, deck, house and yard keep their exact shape and "
+        "layout the whole time, no new structures. Photorealistic, stable, one continuous take, no cuts, no morphing."),
     # 500 & 504 Meadowbrook Farms Rd: two houses on one property; clip 1 opens on house 1 and pans right to house 2.
     "e39e38dd-f7b3-49b3-8a7c-68e8fd27d157": (
         "A smooth exterior real estate shot of a property with two separate houses. The camera starts on the first "
