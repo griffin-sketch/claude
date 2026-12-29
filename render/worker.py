@@ -44,6 +44,7 @@ STATIC_BELOW = 2.5        # motion score under this = the AI camera barely moved
 BOOST = (" IMPORTANT: the camera must move clearly and continuously for the entire clip, a steady and noticeable"
          " dolly forward through the space with strong parallax. Never hold still.")
 VERTICAL_SHOTS = int(os.environ.get("VERTICAL_SHOTS", "0"))   # photos that also get their own AI 9:16 clip; 0 = the Reels crop the wide clips (saves ~$3 a listing)
+AI_CLIP_CAP = int(os.environ.get("AI_CLIP_CAP", "10"))   # AI clips per customer listing; extra photos get a free pan/zoom clip
 TRANSFORMS = {"build", "staging", "dusk"}   # effects whose room changes on screen: labels wait for the change
 
 S = requests.Session()
@@ -503,6 +504,53 @@ def submit_clip(shot, index, user_id, orient="h"):
     log(f"  shot {index + 1} [{orient}]: submitted [{shot.get('effect') or 'none'} · {shot.get('move') if custom else mv}]")
 
 
+def ai_cost_units(shot):
+    """AI clips a photo costs: a photo-to-photo flight through a middle photo is two."""
+    return 2 if (shot.get("effect") == "frames" and shot.get("end_photo_path") and shot.get("via_photo_path")) else 1
+
+
+def pan_shot_ids(l, shots):
+    """Photos past the AI-clip cap get a free pan/zoom clip instead of an AI one (owner's listings are never capped).
+    Photos with an effect the customer chose, then the opening photo, then the rest in order get the AI budget first."""
+    if l.get("user_id") == GRIFFIN_UID or AI_CLIP_CAP <= 0:
+        return set()
+    todo = [s for s in shots if s["clip_status"] in ("none", "failed", "queued")]
+    done = sum(ai_cost_units(s) for s in shots if s["clip_status"] not in ("none", "failed", "queued"))
+    order = sorted(todo, key=lambda s: (0 if (s.get("effect") or "none") != "none" else 1 if s["position"] == 0 else 2, s["position"]))
+    budget, pan = AI_CLIP_CAP - done, set()
+    for s in order:
+        u = ai_cost_units(s)
+        if (s.get("effect") or "none") == "none" and budget < u:
+            pan.add(s["id"])
+        else:
+            budget -= u
+    return pan
+
+
+def make_pan_clip(shot, index, user_id):
+    """A free 5-second clip from the photo itself: a slow push-in or a gentle sideways glide, no AI."""
+    with tempfile.TemporaryDirectory() as tmp:
+        src = storage_get("photos", shot["photo_path"], os.path.join(tmp, "photo" + os.path.splitext(shot["photo_path"])[1]))
+        n = CLIP_SECONDS * 30
+        moves = [
+            f"zoompan=z='1+0.10*on/{n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",            # push in
+            f"zoompan=z='1.10':x='(iw-iw/zoom)*on/{n}':y='ih/2-(ih/zoom/2)'",                   # glide right
+            f"zoompan=z='1.10':x='(iw-iw/zoom)*(1-on/{n})':y='ih/2-(ih/zoom/2)'",               # glide left
+        ]
+        vf = ("scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,"
+              f"{moves[index % len(moves)]}:d={n}:s=1920x1080:fps=30,setsar=1")
+        dest = os.path.join(tmp, "pan.mp4")
+        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", src, "-vf", vf, "-frames:v", str(n),
+                            "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", dest],
+                           capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.exists(dest):
+            raise RuntimeError(f"pan clip failed: {r.stderr[-200:]}")
+        path = f"{user_id}/{shot['listing_id']}/{shot['id']}-pan-{int(time.time())}.mp4"
+        storage_put("clips", path, dest)
+    db_patch("shots", {"id": shot["id"]}, {"clip_status": "ready", "clip_path": path, "error": None})
+    log(f"  shot {index + 1}: free pan clip (over the {AI_CLIP_CAP}-clip AI cap)")
+
+
 def wants_vertical(l, index):
     return index < VERTICAL_SHOTS   # every listing gets the vertical Reel pack
 
@@ -513,7 +561,11 @@ def step_queued():
         log(f"listing {l['id'][:8]} queued -> generating")
         shots = db_get("shots", listing_id=f"eq.{l['id']}", order="position")
         try:
+            pan = pan_shot_ids(l, shots)
             for i, s in enumerate(shots):
+                if s["id"] in pan:
+                    make_pan_clip(s, i, l["user_id"])
+                    continue
                 if s["clip_status"] in ("none", "failed", "queued"):
                     submit_clip(s, i, l["user_id"])
                 if wants_vertical(l, i) and (s.get("vclip_status") or "none") in ("none", "failed"):
