@@ -219,11 +219,11 @@ function Admin({ user }: { user: User }) {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <span className="block">{r.name || "—"}</span>
-                  <span className="block text-xs text-muted">{r.email}{r.account_type === "photographer" ? " · photographer" : ""}</span>
-                  <button type="button" className="mt-1 block text-left text-xs" title="Realtor this listing belongs to" onClick={() => setRealtor(r)}>
-                    {r.realtor ? <><span className="text-muted">Realtor: </span><span className="font-semibold">{r.realtor}</span></> : <span className="text-muted underline underline-offset-2">+ Add realtor</span>}
+                  <button type="button" className="block text-left" title="Realtor this listing belongs to (click to edit)" onClick={() => setRealtor(r)}>
+                    {r.realtor ? <span className="font-semibold">{r.realtor}</span>
+                      : <span className="text-xs text-muted underline underline-offset-2">+ Add realtor</span>}
                   </button>
+                  <span className="block text-xs text-muted">{r.email}{r.account_type === "photographer" ? " · photographer" : ""}</span>
                 </td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[r.status] ?? "bg-line"}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
