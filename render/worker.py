@@ -236,6 +236,12 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
+    ("6312 Keegans", 8): ("Aerial drone shot. The camera glides smoothly forward and gently down toward the backyard of the "
+                          "house outlined by the thin yellow lines (the house with the dark gray roof and the swimming pool), "
+                          "ending on a closer aerial view of that backyard and pool, still from above. The yellow outline, the "
+                          "house, roof, pool, patio, fences, palm trees, lawn and neighboring homes stay exactly as in the photo. "
+                          "Do not add any new structures.",
+                          "pergola, white frame, canopy, gazebo, new structures, new buildings, morphing houses, landing, ground level, ", 0.85),
     ("7351 Kinghurst", 2): ("The camera moves slowly straight forward toward the sliding glass doors on the back wall, in one "
                             "steady push, no turning or panning. The decorated Christmas tree with its presents stays exactly "
                             "where it is and stays fully visible and lit the whole time. The room, walls, chandelier and "
