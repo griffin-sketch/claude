@@ -71,6 +71,14 @@ export async function POST(request: Request) {
       return Response.json({ ok: true });
     }
 
+    // Realtor the listing belongs to: { realtor: { id, name } } (stored as client_name)
+    if (body?.realtor && typeof body.realtor.id === "string") {
+      const name = String(body.realtor.name ?? "").trim().slice(0, 120) || null;
+      const { error } = await db.from("listings").update({ client_name: name }).eq("id", body.realtor.id);
+      if (error) throw new HttpError(500, error.message);
+      return Response.json({ ok: true });
+    }
+
     // Tourvo branding switch: { branding: { id, value: true | false | null } }
     if (body?.branding && typeof body.branding.id === "string") {
       const v = body.branding.value;
@@ -150,7 +158,7 @@ export async function POST(request: Request) {
       return {
         id: l.id, address: l.address || "Untitled", city: l.city_line, status: l.status, paid_via: l.paid_via, error: l.error,
         branding: (l.agent_bug ? "agent" : l.tourvo_branding ?? null) as boolean | null | "agent", mine: l.user_id === user.id,
-        created_at: l.created_at, updated_at: l.updated_at, email: email.get(l.user_id) ?? "",
+        created_at: l.created_at, updated_at: l.updated_at, email: email.get(l.user_id) ?? "", realtor: l.client_name ?? "",
         name: p?.company || p?.full_name || label.get(l.user_id)?.company || label.get(l.user_id)?.name || "",
         account_type: p?.account_type ?? "agent", ...m, videos: videos.get(l.id) ?? 0, views: l.share_views ?? 0,
         ai_cost: Math.round(aiCost * 100) / 100, revenue: Math.round(revenue * 100) / 100,

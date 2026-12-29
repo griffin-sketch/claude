@@ -12,7 +12,7 @@ import { STATUS_LABEL, type ListingStatus } from "@/lib/types";
 
 type Row = {
   id: string; address: string; city: string | null; status: ListingStatus; paid_via: string | null; error: string | null;
-  created_at: string; updated_at: string; email: string; name: string; account_type: string;
+  created_at: string; updated_at: string; email: string; name: string; account_type: string; realtor: string;
   photos: number; ready: number; failed: number; attempts: number; vertical: number; effects: number; videos: number; views: number;
   ai_cost: number; revenue: number; branding: boolean | null | "agent"; mine: boolean;
 };
@@ -89,6 +89,11 @@ function Admin({ user }: { user: User }) {
       setError((e as Error).message);
     }
   };
+  const setRealtor = (r: Row) => {
+    const name = window.prompt(`Realtor for ${r.address}?`, r.realtor);
+    if (name === null) return;
+    api("/api/admin", { realtor: { id: r.id, name } }).then(load).catch((e) => setError(e.message));
+  };
   const setBranding = (id: string, value: boolean | null | "agent") =>
     api("/api/admin", { branding: { id, value } }).then(load).catch((e) => setError(e.message));
   useEffect(() => {
@@ -102,7 +107,7 @@ function Admin({ user }: { user: User }) {
     const term = q.trim().toLowerCase();
     return data.rows.filter((r) =>
       (filter === "all" || (filter === "problems" ? r.status === "failed" || r.failed > 0 : r.status === filter)) &&
-      (!term || `${r.address} ${r.city ?? ""} ${r.email} ${r.name}`.toLowerCase().includes(term)));
+      (!term || `${r.address} ${r.city ?? ""} ${r.email} ${r.name} ${r.realtor}`.toLowerCase().includes(term)));
   }, [data, filter, q]);
 
   if (error) return <p className="text-sm text-danger">{error}</p>;
@@ -153,7 +158,7 @@ function Admin({ user }: { user: User }) {
         ))}
         <label className="ml-auto w-full sm:w-64">
           <span className="sr-only">Search listings</span>
-          <input className="input" placeholder="Search address or email" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input" placeholder="Search address, email or realtor" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
       </div>
       <div className="card overflow-x-auto">
@@ -216,6 +221,9 @@ function Admin({ user }: { user: User }) {
                 <td className="px-4 py-3">
                   <span className="block">{r.name || "—"}</span>
                   <span className="block text-xs text-muted">{r.email}{r.account_type === "photographer" ? " · photographer" : ""}</span>
+                  <button type="button" className="mt-1 block text-left text-xs" title="Realtor this listing belongs to" onClick={() => setRealtor(r)}>
+                    {r.realtor ? <><span className="text-muted">Realtor: </span><span className="font-semibold">{r.realtor}</span></> : <span className="text-muted underline underline-offset-2">+ Add realtor</span>}
+                  </button>
                 </td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[r.status] ?? "bg-line"}`}>{STATUS_LABEL[r.status] ?? r.status}</span>

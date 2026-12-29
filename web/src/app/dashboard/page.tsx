@@ -136,7 +136,7 @@ function Listings({ user }: { user: User }) {
                 <div>
                   <p className="font-display text-2xl leading-tight">{l.address || "Untitled listing"}</p>
                   <p className="text-sm text-ink-soft">
-                    {[l.city_line, TEMPLATES.find((t) => t.id === l.template)?.name].filter(Boolean).join(" · ")}
+                    {[l.client_name ? `For ${l.client_name}` : null, l.city_line, TEMPLATES.find((t) => t.id === l.template)?.name].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <span
