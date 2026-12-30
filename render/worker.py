@@ -236,11 +236,13 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
-    ("14200 Royal Harbour", 3): ("The camera moves slowly and gently forward into the kitchen, staying inside the room shown in "
-                                 "the photo the whole time. Only the walls, cabinets, counters, appliances and openings that are "
-                                 "visible in the photo exist. Do not reveal or create any hallway, corridor, doorway or new room "
-                                 "beyond what the photo shows.",
-                                 "hallway, corridor, new hallway, new doorway, new room, extra rooms, passage, tunnel, ", 0.85),
+    ("14200 Royal Harbour", 3): ("The camera pushes slowly straight forward toward the windows with the ocean view at the far end "
+                                 "of the kitchen, keeping the island and the windows centered, with no turning or panning to the "
+                                 "right or left. Only the walls, cabinets, counters, appliances and windows visible in the photo "
+                                 "exist. The wall to the right of the refrigerator stays a solid wall: no hallway, doorway or new "
+                                 "room appears anywhere.",
+                                 "hallway, corridor, doorway, open door, new doorway, new room, extra rooms, passage, pan right, "
+                                 "turning right, rotating, ", 0.9),
     ("14200 Royal Harbour", 7): ("The camera pushes slowly and steadily straight forward toward the ocean and the water, in one "
                                  "smooth forward motion with no turning, panning or pulling back. The marina, boats, water, sky "
                                  "and sunset stay exactly as in the photo.",
