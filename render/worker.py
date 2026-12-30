@@ -236,6 +236,15 @@ def big_enough(path, out, short_side=720):
 # Per-clip fixes Griffin asked for, keyed by (listing address prefix, clip number as shown in the app).
 # Each adds a line to the AI prompt and words to avoid, on every new take of that clip (wide and tall).
 CLIP_NOTES = {
+    ("14200 Royal Harbour", 3): ("The camera moves slowly and gently forward into the kitchen, staying inside the room shown in "
+                                 "the photo the whole time. Only the walls, cabinets, counters, appliances and openings that are "
+                                 "visible in the photo exist. Do not reveal or create any hallway, corridor, doorway or new room "
+                                 "beyond what the photo shows.",
+                                 "hallway, corridor, new hallway, new doorway, new room, extra rooms, passage, tunnel, ", 0.85),
+    ("14200 Royal Harbour", 7): ("The camera pushes slowly and steadily straight forward toward the ocean and the water, in one "
+                                 "smooth forward motion with no turning, panning or pulling back. The marina, boats, water, sky "
+                                 "and sunset stay exactly as in the photo.",
+                                 "pull back, zoom out, pan, turning, rotating, new buildings, morphing boats, ", 0.85),
     ("6312 Keegans", 8): ("Aerial drone shot. The camera glides smoothly forward and gently down toward the backyard of the "
                           "house outlined by the thin yellow lines (the house with the dark gray roof and the swimming pool), "
                           "ending on a closer aerial view of that backyard and pool, still from above. The yellow outline, the "
